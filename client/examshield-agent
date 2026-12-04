@@ -372,9 +372,9 @@ main() {
   need_root "$cmd"
   case "$cmd" in
     lock)
-      local ips="-"
-      if [[ "${1:-}" == "--allow-ips" ]]; then ips="${2:--}"; fi
-      agent_lock "$ips" ;;
+      local ips_arg="-"
+      if [[ "${1:-}" == "--allow-ips" ]]; then ips_arg="${2:--}"; fi
+      agent_lock "$ips_arg" ;;
     unlock)        agent_unlock ;;
     status)        agent_status ;;
     refresh)       agent_refresh ;;
