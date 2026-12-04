@@ -46,10 +46,11 @@ csv_clean() {
 
 html_escape() {
   local s="$1"
-  s="${s//&/&amp;}"
-  s="${s//</&lt;}"
-  s="${s//>/&gt;}"
-  s="${s//\"/&quot;}"
+  # Replacements are quoted: in Bash 5.2 an unquoted "&" means "the matched text".
+  s="${s//&/"&amp;"}"
+  s="${s//</"&lt;"}"
+  s="${s//>/"&gt;"}"
+  s="${s//\"/"&quot;"}"
   printf '%s' "$s"
 }
 

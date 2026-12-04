@@ -1,0 +1,4 @@
+time,pc,source,proto,destination,port
+2026-12-04T10:15:02+0600,pc-01,lab-pc,UDP,8.8.8.8,53
+2026-12-04T10:16:10+0600,pc-01,lab-pc,TCP,1.1.1.1,443
+2026-12-04T10:30:00+0600,pc-02,gateway,TCP,142.250.1.1,443

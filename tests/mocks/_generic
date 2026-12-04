@@ -2,12 +2,18 @@
 # Generic FAKE system command for unit tests (tests/mocks/<name> calls this).
 #   - records the call in $MOCK_LOG ("name args...")
 #   - prints $MOCK_OUT/<name> if that file exists (canned output)
-#   - exits with $MOCK_RC_<name> (default 0)
+#   - exits with $MOCK_RC_<name>_<first-arg> or $MOCK_RC_<name> (default 0)
 name="$1"
 shift
 echo "$name $*" >>"${MOCK_LOG:-/dev/null}"
 if [[ -n "${MOCK_OUT:-}" && -f "$MOCK_OUT/$name" ]]; then
   cat "$MOCK_OUT/$name"
 fi
+sub="${1:-}"
+sub="${sub//[^A-Za-z0-9]/_}"
+rc_sub="MOCK_RC_${name//-/_}_${sub}"
 rc_var="MOCK_RC_${name//-/_}"
+if [[ -n "$sub" && -n "${!rc_sub:-}" ]]; then
+  exit "${!rc_sub}"
+fi
 exit "${!rc_var:-0}"

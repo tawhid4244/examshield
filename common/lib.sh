@@ -317,9 +317,12 @@ pcs_select() {
   done
   while read -r name ip mac; do
     for w in "${wanted[@]}"; do
-      [[ "$name" == "$w" ]] && printf '%s %s %s\n' "$name" "$ip" "$mac"
+      if [[ "$name" == "$w" ]]; then
+        printf '%s %s %s\n' "$name" "$ip" "$mac"
+      fi
     done
   done < <(pcs_read)
+  return 0
 }
 
 # pcs_add <name> <ip> [mac] : add a PC (replaces an old line with the same name or IP).

@@ -1,0 +1,3 @@
+pc,ip,data,logins,dns_blocked,fw_drops,usb_attempts,apps_killed
+pc-01,10.10.10.101,collected,2,1,2,1,2
+pc-02,10.10.10.102,UNREACHABLE,0,1,1,0,0

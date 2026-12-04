@@ -1,0 +1,4 @@
+time,pc,type,user,detail
+2026-12-04T10:10:05+0600,pc-01,APP_KILLED,student,telegram-deskto(2211)
+2026-12-04T10:20:41+0600,pc-01,USB_STORAGE,student,device 1-1:1.0
+2026-12-04T10:21:00+0600,pc-01,APP_KILLED,student,<b>discord(3)

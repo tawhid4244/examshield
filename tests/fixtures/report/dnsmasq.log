@@ -1,0 +1,8 @@
+Dec  4 10:05:01 dnsmasq[812]: query[A] docs.google.com from 10.10.10.101
+Dec  4 10:05:01 dnsmasq[812]: forwarded docs.google.com to 127.0.0.53
+Dec  4 10:05:02 dnsmasq[812]: query[A] ssl.gstatic.com from 10.10.10.101
+Dec  4 10:06:30 dnsmasq[812]: query[A] chat.openai.com from 10.10.10.101
+Dec  4 10:06:30 dnsmasq[812]: config chat.openai.com is NXDOMAIN
+Dec  4 10:07:00 dnsmasq[812]: query[AAAA] www.google.com from 10.10.10.102
+Dec  4 10:07:01 dnsmasq[812]: query[A] portal.exam.lan from 10.10.10.102
+Dec  4 10:07:02 dnsmasq[812]: query[PTR] 1.10.10.10.in-addr.arpa from 10.10.10.102

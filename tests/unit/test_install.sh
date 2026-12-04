@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# Unit tests: examshield-install (flag parsing, dry-run install plans, uninstall plan).
+
+INSTALLER="$REPO/examshield-install"
+
+load_installer() {
+  # shellcheck source=/dev/null
+  source "$INSTALLER"
+}
+
+test_flag_parsing() {
+  load_installer
+  parse_install_args --role client --server 10.10.10.1 --code 4829-13 --yes
+  assert_eq "client" "$OPT_ROLE"
+  assert_eq "10.10.10.1" "$OPT_SERVER"
+  assert_eq "4829-13" "$OPT_CODE"
+  assert_eq "1" "$OPT_YES"
+  OPT_ROLE=""
+  parse_install_args --role teacher --mode lan
+  assert_eq "server" "$OPT_ROLE"
+  assert_eq "lan" "$OPT_MODE"
+}
+
+test_flag_validation() {
+  load_installer
+  assert_fails parse_install_args --role hacker
+  assert_fails parse_install_args --mode wifi
+  assert_fails parse_install_args --server "1.2.3.4;id"
+  assert_fails parse_install_args --code 12345
+  assert_fails parse_install_args --lab-nic 'eth0$(id)'
+  assert_fails parse_install_args --whatever
+  assert_contains "$("$INSTALLER" --help)" "--role server"
+}
+
+test_client_install_plan_dry_run() {
+  local out
+  echo "default via 10.10.10.1 dev enp0s3" >"$MOCK_OUT/ip"
+  export MOCK_RC_id=1   # fresh PC: examadmin and student do not exist yet
+  out="$("$INSTALLER" --dry-run --role client --server 10.10.10.1 --code 4829-13 --yes 2>&1)"
+  assert_contains "$out" "apt-get install -y -q nftables curl openssh-server"
+  assert_contains "$out" "useradd -m -s /bin/bash -c ExamShield remote admin examadmin"
+  assert_contains "$out" "usermod -p * examadmin"
+  assert_contains "$out" "write $ES_ROOT/home/examadmin/.ssh/authorized_keys (mode 600)"
+  assert_contains "$out" "visudo -cf"
+  assert_contains "$out" "write $ES_ROOT/etc/sudoers.d/examshield (mode 440)"
+  assert_contains "$out" "systemctl enable --now examshield-repair.timer"
+  assert_contains "$out" "useradd -m -s /bin/bash -c Exam student student"
+  assert_contains "$out" "LAB PC installed"
+  # nothing was really written
+  [[ ! -e "$ES_ROOT/etc/sudoers.d/examshield" ]] || fail_test "dry-run wrote sudoers"
+}
+
+test_sudoers_line_is_restricted() {
+  load_installer
+  load_config
+  assert_eq "examadmin ALL=(root) NOPASSWD: /usr/local/sbin/examshield-agent" "$(sudoers_line)"
+}
+
+test_client_wrong_code_gives_clear_error() {
+  load_installer
+  load_config
+  printf '404' >"$MOCK_OUT/curl"
+  local out
+  out="$(download_server_key 10.10.10.1 1111-11 2>&1)" && fail_test "should fail"
+  assert_contains "$out" "Wrong pairing code"
+}
+
+test_server_install_plan_dry_run_central() {
+  local out
+  out="$("$INSTALLER" --dry-run --role server --mode central --wan-nic enp0s3 --lab-nic enp0s8 --lab 504 --yes 2>&1)"
+  assert_contains "$out" "write $ES_ROOT/etc/netplan/60-examshield.yaml (mode 600)"
+  assert_contains "$out" "sysctl -w net.ipv4.ip_forward=1"
+  assert_contains "$out" "apt-get install -y -q dnsmasq nginx nftables"
+  assert_contains "$out" "ssh-keygen -q -t ed25519"
+  assert_contains "$out" "nft -f"
+  assert_contains "$out" "systemctl enable --now examshield-allowsync.timer"
+  assert_contains "$out" "TEACHER SERVER installed"
+  assert_contains "$out" "--role client --server 10.10.10.1 --code"
+}
+
+test_server_lan_mode_has_no_dhcp_no_nat() {
+  local out
+  echo "default via 192.168.1.1 dev enp0s3" >"$MOCK_OUT/ip"
+  out="$("$INSTALLER" --dry-run --role server --mode lan --yes 2>&1)"
+  assert_not_contains "$out" "netplan"
+  assert_not_contains "$out" "ip_forward=1"
+  assert_contains "$out" "Network mode : lan"
+}
+
+test_uninstall_plans() {
+  local out
+  mkdir -p "$ES_ROOT/etc/examshield"
+  echo 'ROLE="server"' >"$ES_ROOT/etc/examshield/examshield.conf"
+  out="$("$INSTALLER" --dry-run --uninstall 2>&1)"
+  assert_contains "$out" "systemctl disable --now examshield-allowsync.timer"
+  assert_contains "$out" "rm -f $ES_ROOT/etc/dnsmasq.d/examshield.conf"
+  assert_contains "$out" "sysctl -w net.ipv4.ip_forward=0"
+  assert_contains "$out" "rm -rf $ES_ROOT/usr/local/lib/examshield"
+  echo 'ROLE="client"' >"$ES_ROOT/etc/examshield/examshield.conf"
+  out="$("$INSTALLER" --dry-run --uninstall 2>&1)"
+  assert_contains "$out" "rm -f $ES_ROOT/etc/sudoers.d/examshield"
+  assert_contains "$out" "usermod -L -e 1 examadmin"
+  out="$("$INSTALLER" --dry-run --uninstall --remove-users 2>&1)"
+  assert_contains "$out" "userdel -r examadmin"
+}
+
+test_pair_code_format() {
+  load_lib
+  # shellcheck source=../../server/pairing.sh
+  source "$REPO/server/pairing.sh"
+  local a b
+  a="$(pair_new_code)"
+  b="$(pair_new_code)"
+  valid_pair_code "$a" || fail_test "bad code $a"
+  [[ "$a" != "$b" ]] || fail_test "codes should be random"
+}

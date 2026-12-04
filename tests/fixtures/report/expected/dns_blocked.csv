@@ -1,0 +1,3 @@
+time,pc,ip,type,domain
+Dec 4 10:06:30,pc-01,10.10.10.101,A,chat.openai.com
+Dec 4 10:07:00,pc-02,10.10.10.102,AAAA,www.google.com
