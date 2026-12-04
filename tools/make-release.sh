@@ -5,7 +5,7 @@
 # All files keep LF line endings (.gitattributes). The installer sets the
 # executable bits again on Linux, because zip on Windows can lose them.
 # =============================================================================
-if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then sed -n '2,9p' "${BASH_SOURCE[0]}" | sed 's/^# {0,1}//'; exit 0; fi
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then sed -n '2,9p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0; fi
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
