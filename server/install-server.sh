@@ -157,8 +157,9 @@ install_server() {
    Server IP    : $SERVER_IP   (lab side)
    Pairing code : $PAIR_CODE
    Demo portal  : http://$( [[ "$NET_MODE" == central ]] && echo "$PORTAL_HOST" || echo "$SERVER_IP/portal/" )
- Install every lab PC with:
-   sudo ./examshield-install --role client --server $SERVER_IP --code $PAIR_CODE
+ Install every lab PC with (copy the same .run file to it):
+   sudo bash examshield-$ES_VERSION.run --role client --server $SERVER_IP --code $PAIR_CODE
+   (or from the unpacked folder: sudo ./examshield-install --role client --server $SERVER_IP --code $PAIR_CODE)
  Then:  sudo examctl discover   and   sudo examctl check
  Teacher menu:  sudo examshield
 =====================================================================

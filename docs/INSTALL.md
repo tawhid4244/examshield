@@ -14,6 +14,18 @@ Minimum 1 server + 1 lab PC; recommended 1 + 3.
 - Lab PCs have no internet until the server is installed (they get DHCP + internet from the server). Install the lab PC packages **before** switching the adapter to `examnet`, or install the server first.
 - USB test: install the VirtualBox Extension Pack, then on the lab PC VM use **Devices → USB → your pen drive**.
 
+
+## One-file install (easiest)
+`dist/examshield-1.0.0.run` contains the whole program. Copy **only this file** to every Linux machine
+(server and lab PCs), then:
+```bash
+sudo bash examshield-1.0.0.run --role server --mode central --lab 504            # teacher server
+sudo bash examshield-1.0.0.run --role client --server 10.10.10.1 --code 4829-13  # each lab PC
+```
+It checks its own SHA-256 checksum, unpacks to `/usr/local/src/examshield-1.0.0` (docs and tests stay
+there, e.g. `tests/integration/run_matrix.sh`) and runs the normal installer. Without options it shows the
+role menu. `bash examshield-1.0.0.run --extract <folder>` only unpacks.
+
 ## 2. Copy the project into the VMs
 Copy `dist/examshield-1.0.0.tar.gz` (shared folder, USB, or `scp`), then:
 ```bash

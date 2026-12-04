@@ -14,7 +14,7 @@ Short reasons for every choice we made. Phase 2 may change some of them; if so, 
 | D8 | Pairing over plain HTTP | Prototype on a trusted lab network. Only a **public** key travels; the code just stops wrong servers/typos. Documented as a limitation. |
 | D9 | Agent `status` prints `KEY=VALUE` lines | Very easy to read in Bash (`kv KEY file`) and easy to explain. |
 | D10 | Session log windows: dnsmasq log **line numbers** at start/stop | The dnsmasq log has no year in its time stamps. Recording the line count at start and stop is simpler and exact. |
-| D11 | `run_cmd` / `write_file` / `ES_ROOT` / mocks | All system changes go through two functions. `EXAMSHIELD_DRYRUN=1` prints instead of acting. Tests set `ES_ROOT` to a temp folder and put fake commands (`tests/mocks`) first in `PATH`. This is how 52 unit tests run on Windows. |
+| D11 | `run_cmd` / `write_file` / `ES_ROOT` / mocks | All system changes go through two functions. `EXAMSHIELD_DRYRUN=1` prints instead of acting. Tests set `ES_ROOT` to a temp folder and put fake commands (`tests/mocks`) first in `PATH`. This is how 56 unit tests run on Windows. |
 | D12 | No Python, no database | Bash + standard Ubuntu tools only. Data = text/CSV files (CSV can be imported into MySQL/Excel if needed). |
 | D13 | Report HTML = template + Bash string replace, no JavaScript | Simple, static, opens anywhere. Bash 5.2 note: replacement strings are quoted so `&` stays literal. |
 | D14 | Student default password `student` (only when the installer creates the user) | The lab needs a login. The installer prints a warning to change it. |
@@ -24,3 +24,4 @@ Short reasons for every choice we made. Phase 2 may change some of them; if so, 
 | D18 | Phones / mobile data | Out of scope: ExamShield controls the lab PCs and the lab network only (viva answer). |
 | D19 | shellcheck SC2034 disabled in `tools/check.sh` | Config variables are set in `lib.sh` and used in other files; shellcheck cannot see this. |
 | D20 | `--help` on every runnable script; files that are only *sourced* (`lib.sh`, `render.sh`, `pairing.sh`, `install-*.sh`) explain themselves in their header instead | They are libraries, not commands. |
+| D21 | One-file installer = self-extracting `.run` (Bash header + base64 `.tar.gz` + SHA-256 check) | One file to copy, no extra tools (only bash, base64, tar, sha256sum - all in Ubuntu). Base64 is text, so the file survives USB/e-mail copies. A `.deb` package would need `dpkg-deb`, which we cannot run on Windows. |

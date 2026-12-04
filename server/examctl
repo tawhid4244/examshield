@@ -620,7 +620,7 @@ cmd_pair_code() {
   [[ -n "$PAIR_CODE" ]] || die "No pairing code yet. Install the server first."
   echo "Pairing code: $PAIR_CODE"
   echo "On each lab PC run:"
-  echo "  sudo ./examshield-install --role client --server $SERVER_IP --code $PAIR_CODE"
+  echo "  sudo bash examshield-$ES_VERSION.run --role client --server $SERVER_IP --code $PAIR_CODE"
 }
 
 # Timer (every 10 s): publish the IPs dnsmasq added to the allow set.

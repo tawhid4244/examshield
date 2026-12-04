@@ -26,6 +26,18 @@ sudo examctl report
 ```
 Full guide: [docs/INSTALL.md](docs/INSTALL.md).
 
+
+## One-file install (easiest)
+`dist/examshield-1.0.0.run` contains the whole program. Copy **only this file** to every Linux machine
+(server and lab PCs), then:
+```bash
+sudo bash examshield-1.0.0.run --role server --mode central --lab 504            # teacher server
+sudo bash examshield-1.0.0.run --role client --server 10.10.10.1 --code 4829-13  # each lab PC
+```
+It checks its own SHA-256 checksum, unpacks to `/usr/local/src/examshield-1.0.0` (docs and tests stay
+there, e.g. `tests/integration/run_matrix.sh`) and runs the normal installer. Without options it shows the
+role menu. `bash examshield-1.0.0.run --extract <folder>` only unpacks.
+
 ## Commands (`examctl`, on the teacher server)
 | Command | What it does |
 |---|---|
@@ -58,6 +70,6 @@ EXAM MODE: ACTIVE   (lab 504, 25 PCs, 18.4 s)
 
 ## Tests
 ```bash
-bash tools/check.sh      # LF check, bash -n, shellcheck, 52 unit tests, release build
+bash tools/check.sh      # LF check, bash -n, shellcheck, 56 unit tests, release build
 ```
 Learn how it works: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) · Viva: [docs/VIVA_CHEATSHEET.md](docs/VIVA_CHEATSHEET.md)

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
-# tools/make-release.sh - build dist/examshield-<version>.tar.gz + .zip + SHA256SUMS
+# tools/make-release.sh - build dist/examshield-<version>.tar.gz + .zip + .run + SHA256SUMS
+# (.run = the one-file self-extracting installer, see tools/make-selfextract.sh)
 # Only files tracked by git (or the project folder without tests/tmp, dist, .git).
 # All files keep LF line endings (.gitattributes). The installer sets the
 # executable bits again on Linux, because zip on Windows can lose them.
@@ -31,8 +32,10 @@ done
 find "$STAGE/$NAME" -name '*.sh' -exec chmod 755 {} +
 chmod 755 "$STAGE/$NAME"/tests/mocks/*
 
-rm -f "dist/$NAME.tar.gz" "dist/$NAME.zip"
+rm -f "dist/$NAME.tar.gz" "dist/$NAME.zip" "dist/$NAME.run"
 tar -C "$STAGE" -czf "dist/$NAME.tar.gz" "$NAME"
+# The ONE-FILE installer: copy only this file to a Linux PC and run it.
+bash tools/make-selfextract.sh "dist/$NAME.tar.gz" "dist/$NAME.run" "$VERSION"
 # zip: "zip" on Linux, or Windows' own tar.exe (bsdtar) which can write zip files.
 if command -v zip >/dev/null 2>&1; then
   ( cd "$STAGE" && zip -qr "$ROOT/dist/$NAME.zip" "$NAME" )

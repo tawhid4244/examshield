@@ -1,11 +1,11 @@
 # HANDOFF – read this first in a new Claude Code session
 
 **Status (end of PHASE 1, 2026-12-04):** the full system is built. All Windows-side checks pass
-(`bash tools/check.sh` → CHECK PASSED: LF only, bash -n on all scripts, shellcheck clean, 52 unit tests, release build).
+(`bash tools/check.sh` → CHECK PASSED: LF only, bash -n on all scripts, shellcheck clean, 56 unit tests, release build).
 
 ## Done
 - Everything in `docs/FEATURE_CHECKLIST.md` (F01–F30) has code + unit tests (or is interactive / docs).
-- Release: `dist/examshield-1.0.0.tar.gz`, `.zip`, `SHA256SUMS` (rebuild: `bash tools/make-release.sh`).
+- Release: `dist/examshield-1.0.0.run` (one-file installer), `.tar.gz`, `.zip`, `SHA256SUMS` (rebuild: `bash tools/make-release.sh`).
 
 ## Half-done / must be proven on Linux (PHASE 2)
 - Real behaviour of nftables, dnsmasq whitelist (`address=/#/` + `server=/x/#`, see DECISIONS D3), netplan, nginx, udev, systemd timers.
