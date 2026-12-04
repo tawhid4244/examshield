@@ -23,3 +23,4 @@ Short reasons for every choice we made. Phase 2 may change some of them; if so, 
 | D17 | IPv6 | The PC firewall drops all IPv6 except loopback in exam mode (no IPv6 rule = dropped), so IPv6 cannot be used to bypass. |
 | D18 | Phones / mobile data | Out of scope: ExamShield controls the lab PCs and the lab network only (viva answer). |
 | D19 | shellcheck SC2034 disabled in `tools/check.sh` | Config variables are set in `lib.sh` and used in other files; shellcheck cannot see this. |
+| D20 | `--help` on every runnable script; files that are only *sourced* (`lib.sh`, `render.sh`, `pairing.sh`, `install-*.sh`) explain themselves in their header instead | They are libraries, not commands. |
