@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Generic FAKE system command for unit tests (tests/mocks/<name> calls this).
+#   - records the call in $MOCK_LOG ("name args...")
+#   - prints $MOCK_OUT/<name> if that file exists (canned output)
+#   - exits with $MOCK_RC_<name> (default 0)
+name="$1"
+shift
+echo "$name $*" >>"${MOCK_LOG:-/dev/null}"
+if [[ -n "${MOCK_OUT:-}" && -f "$MOCK_OUT/$name" ]]; then
+  cat "$MOCK_OUT/$name"
+fi
+rc_var="MOCK_RC_${name//-/_}"
+exit "${!rc_var:-0}"

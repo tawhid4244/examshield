@@ -1,0 +1,10 @@
+# ExamShield app blocker: kills chat apps every 2 s. Started only in exam mode
+# (by "examshield-agent lock"); the loop ends by itself in normal mode.
+[Unit]
+Description=ExamShield app blocker (kills chat apps during the exam)
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/examshield-agent appblock-loop
+Restart=on-failure
+RestartSec=2

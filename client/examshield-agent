@@ -1,0 +1,393 @@
+#!/usr/bin/env bash
+# =============================================================================
+# client/examshield-agent - runs ON EACH LAB PC (as root).
+#
+# The teacher server calls it over SSH:  sudo examshield-agent <command>
+# (examadmin may run ONLY this program with sudo - see /etc/sudoers.d/examshield)
+#
+# Commands:
+#   lock [--allow-ips a,b,c]  exam mode: USB block + app blocker + firewall + DNS
+#   unlock                    back to normal (also: local emergency unlock)
+#   status                    KEY=VALUE lines (state, version, sudo check, clock ...)
+#   refresh                   pull allowed IPs from the server (timer, every 30 s)
+#   repair                    self-repair: re-apply the lock if anything is missing
+#   appblock-loop             kill blacklisted chat apps every 2 s (systemd service)
+#   usb-event <device>        called by udev when a USB storage device is plugged in
+#   collect --since E --until E   print logs for the report
+#   test-site <url>           check if a page and its resources load in exam mode
+#   selftest <name> [arg]     helpers for tests/integration/run_matrix.sh
+#   version
+# =============================================================================
+set -euo pipefail
+
+AGENT_DIR="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+# shellcheck source=../common/lib.sh
+source "$AGENT_DIR/../common/lib.sh"
+# shellcheck source=firewall-pc.sh
+source "$AGENT_DIR/firewall-pc.sh"
+
+MODPROBE_FILE="$ES_ROOT/etc/modprobe.d/examshield.conf"
+UDEV_RULE="$ES_ROOT/etc/udev/rules.d/99-examshield-usb.rules"
+ALLOW_CACHE="$ES_VAR/allow-ips.txt"
+DNS_IFACE_FILE="$ES_VAR/dns-iface"
+APPBLOCK_UNIT="examshield-appblock.service"
+
+agent_log() { log_to "$AGENT_LOG" "$*"; }
+
+# violation <TYPE> <user> <detail> : one CSV line "time,pc,type,user,detail".
+violation() {
+  local line
+  line="$(date '+%Y-%m-%dT%H:%M:%S%z'),$(pc_name),$1,${2//,/;},${3//,/;}"
+  if ! is_dryrun; then
+    mkdir -p "$(dirname "$VIOLATION_LOG")"
+    printf '%s\n' "$line" >>"$VIOLATION_LOG"
+  fi
+  agent_log "VIOLATION $line"
+}
+
+pc_name() {
+  if [[ -n "$PC_NAME" ]]; then echo "$PC_NAME"; else hostname; fi
+}
+
+# ---- allowed IPs ----------------------------------------------------------------
+# ips_from_csv "a,b" : print each IP; stop with an error on anything that is not IPv4.
+ips_from_csv() {
+  local ip
+  local -a list
+  IFS=',' read -r -a list <<<"$1"
+  for ip in "${list[@]}"; do
+    [[ -z "$ip" ]] && continue
+    valid_ipv4 "$ip" || die "Invalid IP address: $ip"
+    echo "$ip"
+  done
+}
+
+# fetch_from_server <file> : download http://SERVER/examshield/state/<file>
+fetch_from_server() {
+  curl -fsS -m 3 "http://$SERVER_IP/examshield/state/$1" 2>/dev/null
+}
+
+# fetch_allow_ips : allowed IPs from the server (only valid IPv4 lines). Fails if offline.
+fetch_allow_ips() {
+  local body line
+  body="$(fetch_from_server allow-ips.txt)" || return 1
+  while read -r line; do
+    valid_ipv4 "$line" && echo "$line"
+  done <<<"$body"
+  return 0
+}
+
+save_allow_cache() {
+  printf '%s\n' "$@" | write_file "$ALLOW_CACHE" 644
+}
+
+read_allow_cache() {
+  local line
+  [[ -f "$ALLOW_CACHE" ]] || return 0
+  while read -r line; do
+    valid_ipv4 "$line" && echo "$line"
+  done <"$ALLOW_CACHE"
+  return 0
+}
+
+# ---- USB storage -----------------------------------------------------------------
+usb_block() {
+  # "install <module> /bin/false" = loading this driver always fails.
+  printf '%s\n' "# ExamShield: USB storage is blocked during the exam." \
+    "install usb_storage /bin/false" "install uas /bin/false" \
+    | write_file "$MODPROBE_FILE" 644
+  # Unload the drivers now (fails harmlessly if not loaded or a drive is in use).
+  run_cmd modprobe -r uas >/dev/null 2>&1 || true
+  run_cmd modprobe -r usb_storage >/dev/null 2>&1 || true
+  # udev rule: log every USB mass-storage device as a violation.
+  write_file "$UDEV_RULE" 644 <"$AGENT_DIR/udev/99-examshield-usb.rules"
+  run_cmd udevadm control --reload-rules || true
+}
+
+usb_unblock() {
+  run_cmd rm -f "$MODPROBE_FILE" "$UDEV_RULE"
+  run_cmd udevadm control --reload-rules || true
+  # Re-announce plugged devices, so the kernel loads usb_storage on demand.
+  run_cmd udevadm trigger --subsystem-match=usb --action=add || true
+}
+
+# ---- DNS: point the PC to the ExamShield server -----------------------------------
+default_iface() {
+  local iface
+  iface="$(ip route show default 2>/dev/null | awk '{ print $5; exit }')"
+  if valid_nic "$iface"; then echo "$iface"; fi
+}
+
+dns_to_server() {
+  local iface
+  iface="$(default_iface)"
+  [[ -n "$iface" ]] || { agent_log "DNS: no default interface found"; return 0; }
+  run_cmd resolvectl dns "$iface" "$SERVER_IP"
+  # "~." = send ALL DNS questions through this interface.
+  run_cmd resolvectl domain "$iface" "~."
+  echo "$iface" | write_file "$DNS_IFACE_FILE" 644
+}
+
+dns_restore() {
+  local iface
+  iface="$(cat "$DNS_IFACE_FILE" 2>/dev/null || true)"
+  if valid_nic "$iface"; then
+    run_cmd resolvectl revert "$iface" || true
+  fi
+  run_cmd rm -f "$DNS_IFACE_FILE"
+}
+
+dns_ok() {
+  local iface
+  iface="$(cat "$DNS_IFACE_FILE" 2>/dev/null || true)"
+  [[ -z "$(default_iface)" ]] && return 0
+  valid_nic "$iface" || return 1
+  resolvectl dns "$iface" 2>/dev/null | grep -qw "$SERVER_IP"
+}
+
+# ---- student account policy -------------------------------------------------------
+# in_sudo_group <user> : true if the user is in sudo/admin/wheel.
+in_sudo_group() {
+  id -nG "$1" 2>/dev/null | tr ' ' '\n' | grep -qxE 'sudo|admin|wheel'
+}
+
+# other_sudo_users : login users (UID >= 1000) with sudo who are not allowed to have it.
+other_sudo_users() {
+  local user
+  while read -r user; do
+    [[ "$user" == "$ADMIN_USER" || "$user" == "$STUDENT_USER" ]] && continue
+    [[ " $LOCAL_ADMINS " == *" $user "* ]] && continue
+    if in_sudo_group "$user"; then echo "$user"; fi
+  done < <(getent passwd | awk -F: '$3 >= 1000 && $3 < 65534 && $7 !~ /(nologin|false)$/ { print $1 }')
+  return 0
+}
+
+# ---- lock / unlock ------------------------------------------------------------------
+agent_lock() {
+  local ips_csv="${1:--}"
+  local -a ips=()
+  if [[ "$ips_csv" != "-" ]]; then
+    ips_from_csv "$ips_csv" >/dev/null   # stops here on any bad IP
+    mapfile -t ips < <(ips_from_csv "$ips_csv")
+  elif fetch_allow_ips >/dev/null; then
+    mapfile -t ips < <(fetch_allow_ips)
+  else
+    # Server offline: use the last known list (fail-closed: still locked).
+    mapfile -t ips < <(read_allow_cache)
+  fi
+  save_allow_cache "${ips[@]}"
+  set_state exam
+  usb_block
+  fwpc_apply "$SERVER_IP" "${ips[@]}"
+  dns_to_server
+  run_cmd systemctl start "$APPBLOCK_UNIT"
+  agent_log "LOCK: exam mode ON (${#ips[@]} allowed IPs)"
+  echo "LOCKED"
+}
+
+agent_unlock() {
+  set_state normal
+  run_cmd systemctl stop "$APPBLOCK_UNIT" || true
+  fwpc_remove
+  usb_unblock
+  dns_restore
+  agent_log "UNLOCK: exam mode OFF"
+  echo "UNLOCKED"
+}
+
+# ---- status (read by examctl check / start / status) --------------------------------
+agent_status() {
+  local others
+  echo "STATE=$(get_state)"
+  echo "VERSION=$ES_VERSION"
+  echo "NAME=$(pc_name)"
+  echo "TIME=$(date +%s)"
+  if id "$STUDENT_USER" >/dev/null 2>&1; then
+    echo "STUDENT_EXISTS=yes"
+  else
+    echo "STUDENT_EXISTS=no"
+  fi
+  if in_sudo_group "$STUDENT_USER"; then
+    echo "STUDENT_SUDO=yes"
+  else
+    echo "STUDENT_SUDO=no"
+  fi
+  others="$(other_sudo_users | paste -sd, -)"
+  echo "OTHER_SUDO=$others"
+  if fwpc_is_active; then echo "FW=ok"; else echo "FW=missing"; fi
+  if [[ -f "$MODPROBE_FILE" ]]; then echo "USB=blocked"; else echo "USB=normal"; fi
+  if systemctl is-active --quiet "$APPBLOCK_UNIT"; then echo "APPBLOCK=active"; else echo "APPBLOCK=inactive"; fi
+}
+
+# ---- refresh + self-repair ------------------------------------------------------------
+agent_refresh() {
+  local mode
+  local -a ips=()
+  [[ "$(get_state)" == "exam" ]] || return 0
+  mode="$(fetch_from_server mode || true)"
+  # The teacher stopped the exam while we were offline (examctl stop --force).
+  if [[ "$mode" == "normal" ]]; then
+    agent_log "Server says the exam is over -> unlocking"
+    agent_unlock
+    return 0
+  fi
+  # Server offline -> keep the old list (fail-closed).
+  if fetch_allow_ips >/dev/null; then
+    mapfile -t ips < <(fetch_allow_ips)
+    save_allow_cache "${ips[@]}"
+    if fwpc_is_active; then
+      fwpc_set_ips "${ips[@]}"
+    fi
+  fi
+  echo "REFRESHED"
+}
+
+agent_repair() {
+  local -a missing=()
+  [[ "$(get_state)" == "exam" ]] || { echo "OK (normal mode)"; return 0; }
+  agent_refresh >/dev/null
+  [[ "$(get_state)" == "exam" ]] || { echo "UNLOCKED (exam over)"; return 0; }
+  fwpc_is_active || missing+=(firewall)
+  [[ -f "$MODPROBE_FILE" ]] || missing+=(usb-modprobe)
+  [[ -f "$UDEV_RULE" ]] || missing+=(usb-udev)
+  systemctl is-active --quiet "$APPBLOCK_UNIT" || missing+=(appblock)
+  dns_ok || missing+=(dns)
+  if (( ${#missing[@]} > 0 )); then
+    agent_log "SELF-REPAIR: restoring ${missing[*]}"
+    agent_lock "-" >/dev/null
+    echo "REPAIRED: ${missing[*]}"
+  else
+    echo "OK"
+  fi
+}
+
+# ---- app blocker -----------------------------------------------------------------------
+# appblock_scan_once : kill every process whose name contains a blacklisted word.
+appblock_scan_once() {
+  local pid user comm app
+  local -a apps=()
+  for app in $APP_BLACKLIST; do
+    [[ "$app" =~ ^[a-z0-9._-]+$ ]] && apps+=("$app")
+  done
+  while read -r pid user comm; do
+    [[ "$pid" =~ ^[0-9]+$ ]] || continue
+    for app in "${apps[@]}"; do
+      if [[ "${comm,,}" == *"$app"* ]]; then
+        run_cmd kill -9 "$pid" 2>/dev/null || true
+        violation APP_KILLED "$user" "$comm($pid)"
+        break
+      fi
+    done
+  done < <(ps -eo pid=,user=,comm=)
+}
+
+appblock_loop() {
+  agent_log "App blocker started"
+  while [[ "$(get_state)" == "exam" ]]; do
+    appblock_scan_once
+    sleep 2
+  done
+  agent_log "App blocker stopped (normal mode)"
+}
+
+# ---- udev hook ---------------------------------------------------------------------------
+agent_usb_event() {
+  local dev="${1:-?}" user
+  [[ "$dev" =~ ^[A-Za-z0-9.:_-]+$ ]] || dev="?"
+  user="$(who 2>/dev/null | awk 'NR == 1 { print $1 }')"
+  violation USB_STORAGE "${user:--}" "device $dev"
+}
+
+# ---- report data ---------------------------------------------------------------------------
+agent_collect() {
+  local since="" until=""
+  while (( $# )); do
+    case "$1" in
+      --since) since="${2:-}"; shift 2 ;;
+      --until) until="${2:-}"; shift 2 ;;
+      *) die "collect: unknown option $1" ;;
+    esac
+  done
+  valid_epoch "$since" || die "collect: --since needs a number (epoch seconds)"
+  valid_epoch "$until" || until="$(date +%s)"
+  echo "### ATTENDANCE"
+  last -R --time-format iso -w "$STUDENT_USER" 2>/dev/null || true
+  echo "### VIOLATIONS"
+  cat "$VIOLATION_LOG" 2>/dev/null || true
+  echo "### FWDROPS"
+  journalctl -k --since "@$since" --until "@$until" -o short-iso --no-pager 2>/dev/null \
+    | grep 'EXAMSHIELD-PC-DROP' || true
+}
+
+# ---- test-site: does a page and its resources load? -------------------------------------
+agent_test_site() {
+  local url="$1" tmp code host
+  valid_url "$url" || die "Bad URL: $url"
+  tmp="$(mktemp)"
+  code="$(curl -s -m 10 -L -o "$tmp" -w '%{http_code}' "$url" || true)"
+  echo "PAGE $code"
+  while read -r host; do
+    valid_domain "$host" || continue
+    code="$(curl -s -m 5 -o /dev/null -w '%{http_code}' "https://$host/" || true)"
+    if [[ "$code" == "000" ]]; then echo "RES $host BLOCKED"; else echo "RES $host OK"; fi
+  done < <(grep -oE '(src|href)="https?://[^/"]+' "$tmp" | sed -E 's#.*://##' | tr 'A-Z' 'a-z' | sort -u)
+  rm -f "$tmp"
+}
+
+# ---- selftest: small probes for tests/integration/run_matrix.sh ----------------------------
+agent_selftest() {
+  local name="${1:-}" arg="${2:-}" pid
+  case "$name" in
+    web)       valid_url "$arg" || die "bad url"
+               curl -s -m 8 -o /dev/null -w '%{http_code}\n' "$arg" || true ;;
+    dns)       valid_domain "$arg" || die "bad domain"
+               getent ahostsv4 "$arg" >/dev/null && echo RESOLVED || echo NXDOMAIN ;;
+    dns-direct) valid_ipv4 "$arg" || die "bad ip"
+               if dig +time=3 +tries=1 "@$arg" example.com >/dev/null 2>&1; then echo ANSWER; else echo TIMEOUT; fi ;;
+    usb)       modprobe -r usb_storage >/dev/null 2>&1 || true
+               if modprobe usb_storage >/dev/null 2>&1; then echo LOADED; else echo REFUSED; fi ;;
+    app)       cp /bin/sleep /tmp/telegram-fake
+               runuser -u "$STUDENT_USER" -- /tmp/telegram-fake 60 &
+               pid=$!
+               sleep 3
+               if kill -0 "$pid" 2>/dev/null; then echo ALIVE; kill "$pid"; else echo KILLED; fi ;;
+    sudo)      if runuser -u "$STUDENT_USER" -- sudo -n true >/dev/null 2>&1; then echo ALLOWED; else echo DENIED; fi ;;
+    fw-break)  nft delete table inet "$FWPC_TABLE" && echo DELETED ;;
+    *)         die "selftest: web|dns|dns-direct|usb|app|sudo|fw-break" ;;
+  esac
+}
+
+usage() {
+  sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+}
+
+main() {
+  local cmd="${1:-}"
+  shift || true
+  load_config
+  case "$cmd" in
+    -h|--help|help|"") usage; return 0 ;;
+    version) echo "$ES_VERSION"; return 0 ;;
+  esac
+  need_root "$cmd"
+  case "$cmd" in
+    lock)
+      local ips="-"
+      if [[ "${1:-}" == "--allow-ips" ]]; then ips="${2:--}"; fi
+      agent_lock "$ips" ;;
+    unlock)        agent_unlock ;;
+    status)        agent_status ;;
+    refresh)       agent_refresh ;;
+    repair)        agent_repair ;;
+    appblock-loop) appblock_loop ;;
+    usb-event)     agent_usb_event "${1:-}" ;;
+    collect)       agent_collect "$@" ;;
+    test-site)     agent_test_site "${1:-}" ;;
+    selftest)      agent_selftest "$@" ;;
+    *)             err "Unknown command: $cmd"; usage; return 1 ;;
+  esac
+}
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi

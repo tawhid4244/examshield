@@ -1,0 +1,11 @@
+# Runs examshield-repair.service 5 s after boot and then every 30 s.
+[Unit]
+Description=ExamShield self-repair timer (every 30 s)
+
+[Timer]
+OnBootSec=5s
+OnUnitActiveSec=30s
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

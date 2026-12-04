@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<!-- ExamShield demo exam portal: a simple local "exam" page for tests and demos. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ExamShield Demo Exam - CSE 324</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; max-width: 760px; margin: 2em auto; color: #222; }
+  header { background: #234; color: #fff; padding: 1em 1.5em; border-radius: 6px; }
+  .timer { float: right; font-weight: bold; background: #fff; color: #234; padding: .2em .6em; border-radius: 4px; }
+  fieldset { margin: 1.2em 0; border: 1px solid #ccc; border-radius: 6px; }
+  legend { font-weight: bold; }
+  button { background: #234; color: #fff; border: 0; padding: .6em 1.4em; border-radius: 4px; font-size: 1em; }
+</style>
+</head>
+<body>
+<header>
+  <span class="timer">Time left: 30:00</span>
+  <h1>CSE 324 Lab Exam (Demo)</h1>
+  <p>Served by the ExamShield teacher server. If you can see this page, the exam site works.</p>
+</header>
+<form action="#" method="get">
+  <p>Student ID: <input name="id" size="20"></p>
+  <fieldset>
+    <legend>1. Which Linux command lists running processes?</legend>
+    <label><input type="radio" name="q1" value="a"> ls</label><br>
+    <label><input type="radio" name="q1" value="b"> ps</label><br>
+    <label><input type="radio" name="q1" value="c"> cd</label>
+  </fieldset>
+  <fieldset>
+    <legend>2. Which signal number is SIGKILL?</legend>
+    <label><input type="radio" name="q2" value="a"> 1</label><br>
+    <label><input type="radio" name="q2" value="b"> 9</label><br>
+    <label><input type="radio" name="q2" value="c"> 15</label>
+  </fieldset>
+  <fieldset>
+    <legend>3. Which file sets which users may use sudo?</legend>
+    <label><input type="radio" name="q3" value="a"> /etc/sudoers</label><br>
+    <label><input type="radio" name="q3" value="b"> /etc/hosts</label><br>
+    <label><input type="radio" name="q3" value="c"> /etc/fstab</label>
+  </fieldset>
+  <button type="submit">Submit answers</button>
+</form>
+</body>
+</html>

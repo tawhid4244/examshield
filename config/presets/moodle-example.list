@@ -1,0 +1,3 @@
+# Example for a university Moodle server - replace with your own address.
+# Use: examctl start --allow-preset moodle-example
+elearn.daffodilvarsity.edu.bd

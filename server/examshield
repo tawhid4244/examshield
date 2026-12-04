@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+# =============================================================================
+# server/examshield - the teacher's TEXT MENU (whiptail).
+#
+#   sudo examshield
+#
+# It only calls "examctl" underneath, so the menu and the command line always
+# do exactly the same thing. Without whiptail it falls back to a plain Bash menu.
+# =============================================================================
+set -euo pipefail
+
+MENU_DIR="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+EXAMCTL="$MENU_DIR/examctl"
+TITLE="ExamShield - Teacher Menu"
+
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+  sed -n '2,10p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  exit 0
+fi
+
+has_whiptail() { command -v whiptail >/dev/null 2>&1; }
+
+# show_output <command...> : run examctl and show the result in a scroll box.
+show_output() {
+  local tmp
+  tmp="$(mktemp)"
+  NO_COLOR=1 "$EXAMCTL" "$@" >"$tmp" 2>&1 || true
+  if has_whiptail; then
+    whiptail --title "examctl $*" --scrolltext --textbox "$tmp" 24 100
+  else
+    cat "$tmp"
+    read -r -p "Press Enter to continue ..." _
+  fi
+  rm -f "$tmp"
+}
+
+# ask_text <question> <default> : one line of input (empty = cancelled).
+ask_text() {
+  if has_whiptail; then
+    whiptail --title "$TITLE" --inputbox "$1" 10 70 "$2" 3>&1 1>&2 2>&3 || true
+  else
+    local reply
+    read -r -p "$1 [$2]: " reply
+    echo "${reply:-$2}"
+  fi
+}
+
+set_allowed() {
+  local current sites
+  current="$("$EXAMCTL" allowed 2>/dev/null | awk '/^Allowed/ { a = 1; next } /^Presets/ { a = 0 } a && $1 != "(none)" { print $1 }' | paste -sd, -)"
+  sites="$(ask_text "Allowed exam websites (comma separated domains or IPs):" "$current")"
+  [[ -n "$sites" ]] || return 0
+  show_output allow --replace "$sites"
+}
+
+start_exam() {
+  local lab preset
+  lab="$(ask_text "Lab name (e.g. 504):" "lab")"
+  [[ -n "$lab" ]] || return 0
+  preset="$(ask_text "Preset to add (empty = none; e.g. google-forms, demo-portal):" "")"
+  if [[ -n "$preset" ]]; then
+    show_output start --lab "$lab" --allow-preset "$preset"
+  else
+    show_output start --lab "$lab"
+  fi
+}
+
+manage_pcs() {
+  local choice name ip
+  while true; do
+    if has_whiptail; then
+      choice="$(whiptail --title "$TITLE" --menu "Manage lab PCs" 15 60 5 \
+        1 "Discover PCs automatically" 2 "Add a PC" 3 "Remove a PC" 4 "List PCs" 5 "Back" \
+        3>&1 1>&2 2>&3)" || return 0
+    else
+      echo "1) Discover  2) Add  3) Remove  4) List  5) Back"
+      read -r -p "Choose: " choice
+    fi
+    case "$choice" in
+      1) show_output discover ;;
+      2) name="$(ask_text "PC name (e.g. pc-04):" "")"
+         ip="$(ask_text "PC IP address:" "")"
+         [[ -n "$name" && -n "$ip" ]] && show_output add "$name" "$ip" ;;
+      3) name="$(ask_text "PC name to remove:" "")"
+         [[ -n "$name" ]] && show_output remove "$name" ;;
+      4) show_output list ;;
+      *) return 0 ;;
+    esac
+  done
+}
+
+main_menu() {
+  local choice
+  while true; do
+    if has_whiptail; then
+      choice="$(whiptail --title "$TITLE" --menu "Choose an action" 18 60 8 \
+        1 "Check PCs" 2 "Set allowed websites" 3 "Start exam" 4 "Stop exam" \
+        5 "Status" 6 "Report" 7 "Manage PCs" 8 "Exit" 3>&1 1>&2 2>&3)" || exit 0
+    else
+      echo ""
+      echo "== $TITLE =="
+      PS3="Choose an action: "
+      select item in "Check PCs" "Set allowed websites" "Start exam" "Stop exam" \
+                     "Status" "Report" "Manage PCs" "Exit"; do
+        choice="$REPLY"
+        [[ -n "$item" ]] && break
+      done
+    fi
+    case "$choice" in
+      1) show_output check ;;
+      2) set_allowed ;;
+      3) start_exam ;;
+      4) show_output stop ;;
+      5) show_output status ;;
+      6) show_output report ;;
+      7) manage_pcs ;;
+      *) exit 0 ;;
+    esac
+  done
+}
+
+main_menu

@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Fake ssh for unit tests: behaves like "ssh examadmin@IP sudo examshield-agent ...".
+#   MOCK_SSH_DOWN="ip ip"      these hosts time out (exit 255)
+#   MOCK_SSH_DELAY=N           seconds a dead host waits before failing
+#   MOCK_NOAGENT="ip"          agent not installed (exit 1)
+#   MOCK_SUDO_HOSTS="ip"       student has sudo on these hosts
+#   MOCK_OUT/ssh.<ip>.<cmd>    canned answer for one host + command
+# Lock state per host is kept in $MOCK_STATE/<ip>.
+echo "ssh $*" >>"${MOCK_LOG:-/dev/null}"
+host=""
+cmd=()
+for a in "$@"; do
+  if [[ -n "$host" ]]; then
+    cmd+=("$a")
+  elif [[ "$a" == *@* ]]; then
+    host="${a#*@}"
+  fi
+done
+for d in ${MOCK_SSH_DOWN:-}; do
+  if [[ "$d" == "$host" ]]; then
+    sleep "${MOCK_SSH_DELAY:-0}"
+    echo "ssh: connect to host $host port 22: Connection timed out" >&2
+    exit 255
+  fi
+done
+for d in ${MOCK_NOAGENT:-}; do
+  if [[ "$d" == "$host" ]]; then
+    echo "sudo: /usr/local/sbin/examshield-agent: command not found" >&2
+    exit 1
+  fi
+done
+sub="${cmd[3]:-}"
+if [[ -n "${MOCK_OUT:-}" && -f "$MOCK_OUT/ssh.$host.$sub" ]]; then
+  cat "$MOCK_OUT/ssh.$host.$sub"
+  exit 0
+fi
+mkdir -p "${MOCK_STATE:?}"
+state="$(cat "$MOCK_STATE/$host" 2>/dev/null || echo normal)"
+case "$sub" in
+  status)
+    sudo_flag=no
+    for d in ${MOCK_SUDO_HOSTS:-}; do [[ "$d" == "$host" ]] && sudo_flag=yes; done
+    echo "STATE=$state"
+    echo "VERSION=1.0.0"
+    echo "NAME=pc-${host##*.}"
+    echo "TIME=$(( $(date +%s) + ${MOCK_CLOCK_SKEW:-0} ))"
+    echo "STUDENT_EXISTS=yes"
+    echo "STUDENT_SUDO=$sudo_flag"
+    echo "OTHER_SUDO="
+    if [[ "$state" == exam ]]; then
+      printf 'FW=ok\nUSB=blocked\nAPPBLOCK=active\n'
+    else
+      printf 'FW=missing\nUSB=normal\nAPPBLOCK=inactive\n'
+    fi ;;
+  lock)    echo exam >"$MOCK_STATE/$host"; echo "LOCKED ${cmd[*]}" ;;
+  unlock)  echo normal >"$MOCK_STATE/$host"; echo UNLOCKED ;;
+  refresh) echo REFRESHED ;;
+  collect) cat "${MOCK_COLLECT:-/nonexistent}/$host" 2>/dev/null || true ;;
+  test-site) printf 'PAGE 200\nRES fonts.example.com BLOCKED\nRES cdn.example.com OK\n' ;;
+  *) echo "unknown agent command: $sub" >&2; exit 1 ;;
+esac

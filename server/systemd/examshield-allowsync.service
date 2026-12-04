@@ -1,0 +1,8 @@
+# Writes the IPs that dnsmasq added to the allow set into
+# /var/www/examshield/examshield/state/allow-ips.txt (lab PCs download it).
+[Unit]
+Description=ExamShield allowlist sync
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/examctl sync-allowips

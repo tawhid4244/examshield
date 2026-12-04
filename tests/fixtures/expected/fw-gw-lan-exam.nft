@@ -1,0 +1,9 @@
+# ExamShield server firewall - mode: exam, network: lan. Generated - do not edit.
+table inet examshield
+delete table inet examshield
+table inet examshield {
+  # IPs of allowed exam websites (dnsmasq adds more automatically)
+  set allow4 {
+    type ipv4_addr
+  }
+}

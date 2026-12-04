@@ -1,0 +1,10 @@
+# Google Forms: domains a Google Form needs to load and submit.
+# Note: allowing docs.google.com also opens other Google Docs links (limitation).
+docs.google.com
+forms.gle
+accounts.google.com
+gstatic.com
+fonts.googleapis.com
+fonts.gstatic.com
+apis.google.com
+googleusercontent.com

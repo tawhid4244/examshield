@@ -1,0 +1,4 @@
+# ExamShield (exam mode only): log every USB mass-storage device as a violation.
+# Interface class 08 = "Mass Storage" (pen drives, card readers, external disks).
+# Keyboards and mice are class 03 (HID) and are never touched.
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_interface", ATTR{bInterfaceClass}=="08", RUN+="/usr/local/sbin/examshield-agent usb-event %k"

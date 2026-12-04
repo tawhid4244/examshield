@@ -1,0 +1,174 @@
+#!/usr/bin/env bash
+# =============================================================================
+# examshield-install - ONE installer for both roles.
+#
+#   sudo ./examshield-install                  menu: [1] Teacher Server  [2] Lab PC
+#   sudo ./examshield-install --role server --mode central|lan [--lab-nic X --wan-nic Y] [--lab 504] --yes
+#   sudo ./examshield-install --role client --server 10.10.10.1 --code 4829-13 --yes
+#   sudo ./examshield-install --uninstall [--remove-users]
+#   ./examshield-install --dry-run ...         only PRINT what would be done
+#
+# Safe to run twice (idempotent): every step overwrites its own files.
+# =============================================================================
+set -euo pipefail
+
+SRC_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+ES_HOME="$SRC_DIR"
+# shellcheck source=common/lib.sh
+source "$SRC_DIR/common/lib.sh"
+# shellcheck source=server/install-server.sh
+source "$SRC_DIR/server/install-server.sh"
+# shellcheck source=client/install-client.sh
+source "$SRC_DIR/client/install-client.sh"
+
+INSTALL_DIR="$ES_ROOT/usr/local/lib/examshield"
+SBIN_DIR="$ES_ROOT/usr/local/sbin"
+UNIT_DIR="$ES_ROOT/etc/systemd/system"
+
+OPT_ROLE=""
+OPT_MODE=""
+OPT_SERVER=""
+OPT_CODE=""
+OPT_LAB_NIC=""
+OPT_WAN_NIC=""
+OPT_LAB=""
+OPT_YES=0
+OPT_UNINSTALL=0
+OPT_REMOVE_USERS=0
+
+usage() {
+  sed -n '2,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+}
+
+# parse_install_args "$@" : fill the OPT_* variables (no system changes here).
+parse_install_args() {
+  while (( $# )); do
+    case "$1" in
+      --role)    [[ $# -ge 2 ]] || die "--role needs server|client"; OPT_ROLE="$2"; shift 2 ;;
+      --mode)    [[ $# -ge 2 ]] || die "--mode needs central|lan"; OPT_MODE="$2"; shift 2 ;;
+      --server)  [[ $# -ge 2 ]] || die "--server needs an IP"; OPT_SERVER="$2"; shift 2 ;;
+      --code)    [[ $# -ge 2 ]] || die "--code needs the pairing code"; OPT_CODE="$2"; shift 2 ;;
+      --lab-nic) [[ $# -ge 2 ]] || die "--lab-nic needs a name"; OPT_LAB_NIC="$2"; shift 2 ;;
+      --wan-nic) [[ $# -ge 2 ]] || die "--wan-nic needs a name"; OPT_WAN_NIC="$2"; shift 2 ;;
+      --lab)     [[ $# -ge 2 ]] || die "--lab needs a name"; OPT_LAB="$2"; shift 2 ;;
+      --yes|-y)  OPT_YES=1; shift ;;
+      --uninstall) OPT_UNINSTALL=1; shift ;;
+      --remove-users) OPT_REMOVE_USERS=1; shift ;;
+      --dry-run) export EXAMSHIELD_DRYRUN=1; shift ;;
+      -h|--help) usage; exit 0 ;;
+      *) die "Unknown option: $1 (see --help)" ;;
+    esac
+  done
+  if [[ "$OPT_ROLE" == "teacher" ]]; then OPT_ROLE="server"; fi
+  if [[ "$OPT_ROLE" == "lab" || "$OPT_ROLE" == "pc" ]]; then OPT_ROLE="client"; fi
+  validate_install_args
+}
+
+validate_install_args() {
+  [[ -z "$OPT_ROLE" || "$OPT_ROLE" == "server" || "$OPT_ROLE" == "client" ]] || die "--role must be server or client"
+  [[ -z "$OPT_MODE" || "$OPT_MODE" == "central" || "$OPT_MODE" == "lan" ]] || die "--mode must be central or lan"
+  [[ -z "$OPT_SERVER" ]] || valid_ipv4 "$OPT_SERVER" || die "--server must be an IPv4 address"
+  [[ -z "$OPT_CODE" ]] || valid_pair_code "$OPT_CODE" || die "--code must look like 4829-13"
+  [[ -z "$OPT_LAB_NIC" ]] || valid_nic "$OPT_LAB_NIC" || die "bad --lab-nic"
+  [[ -z "$OPT_WAN_NIC" ]] || valid_nic "$OPT_WAN_NIC" || die "bad --wan-nic"
+  [[ -z "$OPT_LAB" ]] || valid_lab "$OPT_LAB" || die "bad --lab name"
+}
+
+# ask <question> <default> : read an answer (with --yes: take the default).
+ask() {
+  local q="$1" def="$2" reply=""
+  if (( OPT_YES == 1 )) || [[ ! -t 0 ]]; then
+    echo "$def"
+    return 0
+  fi
+  read -r -p "$q [$def]: " reply
+  echo "${reply:-$def}"
+}
+
+choose_role() {
+  local c
+  if [[ -n "$OPT_ROLE" ]]; then return 0; fi
+  (( OPT_YES == 0 )) || die "--yes needs --role server|client"
+  echo "Which computer is this?"
+  echo "  [1] Teacher Server"
+  echo "  [2] Lab PC"
+  c="$(ask "Choose 1 or 2" "1")"
+  case "$c" in
+    1) OPT_ROLE="server" ;;
+    2) OPT_ROLE="client" ;;
+    *) die "Please choose 1 or 2" ;;
+  esac
+}
+
+# Windows (zip/git) can lose the executable bits: set them again.
+fix_permissions() {
+  local f
+  for f in "$SRC_DIR/examshield-install" "$SRC_DIR/server/examctl" "$SRC_DIR/server/examshield" \
+           "$SRC_DIR/client/examshield-agent" "$SRC_DIR"/*/*.sh "$SRC_DIR"/server/dnsmasq/*.sh \
+           "$SRC_DIR"/tools/*.sh "$SRC_DIR"/tests/*.sh "$SRC_DIR"/tests/integration/*.sh; do
+    [[ -f "$f" ]] && run_cmd chmod 755 "$f"
+  done
+  return 0
+}
+
+# apt_install <package...>
+apt_install() {
+  run_cmd env DEBIAN_FRONTEND=noninteractive apt-get update -q
+  run_cmd env DEBIAN_FRONTEND=noninteractive apt-get install -y -q "$@"
+}
+
+# copy_program_files : the whole program goes to /usr/local/lib/examshield (root-owned, 755).
+copy_program_files() {
+  if [[ "$SRC_DIR" == "$INSTALL_DIR" ]]; then
+    return 0
+  fi
+  run_cmd rm -rf "$INSTALL_DIR"
+  run_cmd mkdir -p "$INSTALL_DIR"
+  run_cmd cp -r "$SRC_DIR/common" "$SRC_DIR/config" "$SRC_DIR/server" "$SRC_DIR/client" \
+    "$SRC_DIR/report" "$SRC_DIR/VERSION" "$SRC_DIR/examshield-install" "$INSTALL_DIR/"
+  run_cmd chown -R root:root "$INSTALL_DIR"
+  run_cmd chmod -R go-w "$INSTALL_DIR"
+}
+
+# ensure_config <role> : create /etc/examshield/examshield.conf (600) once.
+ensure_config() {
+  run_cmd mkdir -p "$ES_ETC" "$ES_VAR" "$ES_LOG"
+  run_cmd chmod 755 "$ES_ETC"
+  run_cmd chmod 750 "$ES_LOG"
+  if [[ ! -f "$ES_CONF" ]]; then
+    write_file "$ES_CONF" 600 <"$SRC_DIR/config/examshield.conf.example"
+  fi
+  set_config_value ROLE "$1"
+}
+
+install_units() {
+  local f
+  for f in "$@"; do
+    write_file "$UNIT_DIR/$(basename "$f")" 644 <"$f"
+  done
+  run_cmd systemctl daemon-reload
+}
+
+main() {
+  parse_install_args "$@"
+  need_root
+  fix_permissions
+  if (( OPT_UNINSTALL == 1 )); then
+    load_config
+    case "$ROLE" in
+      server) uninstall_server ;;
+      client) uninstall_client ;;
+      *) die "ExamShield is not installed here (no ROLE in $ES_CONF)." ;;
+    esac
+    return 0
+  fi
+  choose_role
+  case "$OPT_ROLE" in
+    server) install_server ;;
+    client) install_client ;;
+  esac
+}
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi

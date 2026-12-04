@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Fake "curl" for unit tests (see _generic).
+exec bash "$(dirname "$0")/_generic" curl "$@"

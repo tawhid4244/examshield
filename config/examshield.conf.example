@@ -1,0 +1,50 @@
+# =============================================================================
+# /etc/examshield/examshield.conf - the ONE ExamShield config file.
+# Read ("sourced") by every ExamShield script. Permissions: 600 (root only).
+# The installer creates it from this example and fills in the values.
+# Format: KEY="value"  (no spaces around =)
+# =============================================================================
+
+# --- Role of this computer: server | client ----------------------------------
+ROLE=""
+
+# --- Network (teacher server) -------------------------------------------------
+# central = this server is the lab gateway (2 network cards, DHCP + DNS + NAT)
+# lan     = lab PCs stay on the university LAN; this server gives DNS only
+NET_MODE="central"
+WAN_NIC=""                      # card to the internet (e.g. enp0s3)
+LAB_NIC=""                      # card to the lab switch / VirtualBox "examnet" (e.g. enp0s8)
+SERVER_IP="10.10.10.1"          # on a lab PC: the server address it was paired with
+LAB_SUBNET="10.10.10.0/24"
+DHCP_START="10.10.10.100"
+DHCP_END="10.10.10.150"
+DHCP_LEASE="12h"
+DOMAIN="exam.lan"
+PORTAL_HOST="portal.exam.lan"
+UPSTREAM_DNS=""                 # empty = use the server's normal DNS; or e.g. "1.1.1.1 8.8.8.8"
+
+# --- Exam ----------------------------------------------------------------------
+LAB_NAME="lab"                  # default for "examctl start --lab"
+# Allowed websites are kept in /etc/examshield/allowed.list (examctl allow / disallow).
+# Chat apps killed during the exam (process name contains the word):
+APP_BLACKLIST="telegram discord whatsapp signal skype slack zoom teams viber element anydesk teamviewer"
+
+# --- Users (lab PC) --------------------------------------------------------------
+STUDENT_USER="student"          # exam account; must NOT have sudo
+STUDENT_PASSWORD="student"      # only used if the installer creates the account
+LOCAL_ADMINS=""                 # lab admins allowed to keep sudo (space separated)
+ADMIN_USER="examadmin"          # user the server logs in as (SSH key only)
+PC_NAME=""                      # lab PC name shown in reports (default: hostname)
+
+# --- Pairing (server) ------------------------------------------------------------
+PAIR_CODE=""                    # random, made by the installer
+
+# --- Parallel engine ---------------------------------------------------------------
+MAX_PARALLEL=10                 # PCs handled at the same time
+SSH_TIMEOUT=5                   # seconds before a PC counts as UNREACHABLE
+
+# --- Log files (defaults) ----------------------------------------------------------
+# SERVER_LOG=/var/log/examshield/server.log
+# AGENT_LOG=/var/log/examshield/agent.log
+# VIOLATION_LOG=/var/log/examshield/violations.csv
+# DNS_LOG=/var/log/examshield/dnsmasq.log

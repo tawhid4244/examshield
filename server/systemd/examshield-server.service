@@ -1,0 +1,14 @@
+# ExamShield server boot restore: nftables rules are not saved by the kernel,
+# so at boot we re-apply normal or exam mode from /etc/examshield/state.
+[Unit]
+Description=ExamShield server restore (firewall + DNS mode at boot)
+After=network-online.target dnsmasq.service nginx.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/examctl boot-restore
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

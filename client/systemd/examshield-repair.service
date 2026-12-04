@@ -1,0 +1,13 @@
+# ExamShield self-repair: if state=exam and something is missing (firewall, USB
+# rule, app blocker, DNS) the full lock is applied again. Also pulls the allowed
+# IPs from the server. Runs at boot and every 30 s (examshield-repair.timer).
+[Unit]
+Description=ExamShield self-repair and allowlist refresh
+After=network.target systemd-resolved.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/examshield-agent repair
+
+[Install]
+WantedBy=multi-user.target

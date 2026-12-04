@@ -1,0 +1,28 @@
+# ExamShield lab PC firewall (exam mode). Generated - do not edit.
+# "table + delete table + table" replaces the old rules in one atomic step.
+table inet examshield_pc
+delete table inet examshield_pc
+table inet examshield_pc {
+  # IPv4 addresses of the allowed exam websites (refreshed from the server every 30 s)
+  set allow4 {
+    type ipv4_addr
+    elements = { 142.250.1.10, 142.250.1.11 }
+  }
+
+  chain output {
+    type filter hook output priority 0; policy accept;
+    # 1. the computer may always talk to itself
+    oifname "lo" accept
+    # 2. replies to connections that are already allowed (also SSH from the server)
+    ct state established,related accept
+    # 3. everything to the ExamShield server (DNS, exam portal)
+    ip daddr 10.10.10.1 accept
+    # 4. DHCP lease renewal
+    udp dport { 67, 68 } accept
+    # 5. web (HTTP/HTTPS) only to the allowed exam websites
+    ip daddr @allow4 tcp dport { 80, 443 } accept
+    # 6. everything else is logged (max 20 lines/s) and dropped
+    limit rate 20/second burst 50 packets log prefix "EXAMSHIELD-PC-DROP "
+    drop
+  }
+}
