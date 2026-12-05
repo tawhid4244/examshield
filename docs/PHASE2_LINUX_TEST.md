@@ -1,5 +1,8 @@
 # PHASE 2 – real Linux test plan
 
+> **Physical-PC setup (user, 2026-12-05):** Linux Mint PC = teacher server + Claude Code, **LAN mode**, second
+> machine = lab PC. See the last section of `docs/HANDOFF.md` – it replaces the VirtualBox steps below.
+
 Run inside the **Ubuntu 24.04 server VM** (with Claude Code: "Read CLAUDE.md and run PHASE 2").
 Fix every bug in the source, re-run `bash tools/check.sh`, rebuild the release.
 

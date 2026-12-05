@@ -29,4 +29,20 @@ On Windows use Git Bash. shellcheck was installed with winget (`koalaman.shellch
 - Shared helpers `common/lib.sh`. Fake commands for tests `tests/mocks/`.
 
 ## Next step
-Follow `docs/PHASE2_LINUX_TEST.md` (inside the Ubuntu server VM: "Read CLAUDE.md and run PHASE 2").
+Follow `docs/PHASE2_LINUX_TEST.md`. The user's real setup is below; it overrides the VM assumptions in CLAUDE.md §6.
+
+## PHASE 2 setup chosen by the user (2026-12-05) – READ THIS
+- **No VirtualBox.** Phase 2 runs on a **physical PC with Linux Mint** (Mint 22.x is based on Ubuntu 24.04; check
+  `cat /etc/os-release` and note any difference in DECISIONS.md / TROUBLESHOOTING.md).
+- **Claude Code runs on that Mint PC, so the Mint PC is the TEACHER SERVER.** Never install the *client* role on it:
+  exam mode would block Claude Code's own internet connection.
+- **Use LAN mode** (`--mode lan`): a home/office PC has one network card, and central mode would start a DHCP
+  server on the user's real network (it must not). Central mode can only be tested on a machine with 2 network cards.
+- **A second machine is needed as the lab PC** (any Ubuntu/Mint laptop or PC on the same router/Wi-Fi). Without it,
+  only the server side can be tested. Fallback if there is no second machine: one VirtualBox VM *inside* the Mint PC
+  as the lab PC, network "Bridged Adapter" (so it is on the same LAN as the server).
+- Ask the user at the start: (1) is there a second machine for the lab PC, (2) its IP / OS.
+- The server install changes the Mint PC: nginx default site, dnsmasq on the LAN IP (DNS only, no DHCP), an
+  nftables table, `/etc/examshield`. `sudo ./examshield-install --uninstall` restores it. Tell the user this first.
+- Integration tests in LAN mode: `run_matrix.sh` works the same (blocking comes from the lab PC's own firewall).
+  Tests 1 (portal) uses `http://<server-ip>/portal/`.
