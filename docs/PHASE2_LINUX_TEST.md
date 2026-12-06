@@ -37,6 +37,7 @@ Manual checks on the lab PC while locked: browser → portal opens, google.com f
 ## 4. Scale, report, menu
 ```bash
 sudo tests/integration/scale_test.sh        # check + start < 30 s, fakes UNREACHABLE
+sudo examctl sched-report                    # FCFS / SJF / RR on the real measured job times (F31)
 sudo examctl report                          # open the printed report.html / http://10.10.10.1/examshield/report/latest/report.html
 sudo examshield                              # walk every menu item
 ```

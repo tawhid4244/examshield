@@ -48,3 +48,9 @@ SSH_TIMEOUT=5                   # seconds before a PC counts as UNREACHABLE
 # AGENT_LOG=/var/log/examshield/agent.log
 # VIOLATION_LOG=/var/log/examshield/violations.csv
 # DNS_LOG=/var/log/examshield/dnsmasq.log
+
+# --- Job scheduling (course topic: CPU scheduling) ----------------------------------
+# Order in which lab PCs get one of the MAX_PARALLEL slots:
+#   sjf  = Shortest Job First (fastest PCs first, lowest average waiting time) - default
+#   fcfs = First Come First Served (in name order)
+SCHED_POLICY="sjf"

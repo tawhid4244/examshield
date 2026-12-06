@@ -15,10 +15,12 @@
 #   examctl add <name> <ip> [mac] | remove <name> | list
 #   examctl report [session-id]                 CSV + HTML report
 #   examctl pair-code                           show the pairing code
+#   examctl sched-report [--quantum MS]         FCFS / SJF / Round Robin on measured job times
 # Internal (used by systemd timers): sync-allowips, boot-restore
 #
 # Every per-PC job runs in PARALLEL (MAX_PARALLEL at once, SSH_TIMEOUT seconds),
-# so one dead PC never blocks the whole lab.
+# so one dead PC never blocks the whole lab. Jobs get a slot in SJF order
+# (SCHED_POLICY): PCs that answered fastest last time go first.
 # =============================================================================
 set -euo pipefail
 
@@ -31,6 +33,8 @@ source "$EXAMCTL_DIR/firewall-gateway.sh"
 source "$EXAMCTL_DIR/dnsmasq/render.sh"
 # shellcheck source=pairing.sh
 source "$EXAMCTL_DIR/pairing.sh"
+# shellcheck source=scheduler.sh
+source "$EXAMCTL_DIR/scheduler.sh"
 
 STATE_WWW="$ES_WWW/examshield/state"
 CURRENT_SESSION_FILE="$ES_VAR/current_session"
@@ -245,6 +249,7 @@ cmd_check() {
   make_run_tmp
   t0="$(now_s)"
   parallel_run job_status "$RUN_TMP/check" "${pcs[@]}"
+  burst_save "$RUN_TMP/check" "${pcs[@]}"
   now="$(date +%s)"
   printf '%-12s %-15s %-8s %-7s %-7s %s\n' "PC" "IP" "AGENT" "STATE" "CLOCK" "RESULT"
   for line in "${pcs[@]}"; do
@@ -330,6 +335,7 @@ cmd_start() {
 
   # [1/5] Can we reach every PC?
   parallel_run job_status "$RUN_TMP/s1" "${pcs[@]}"
+  burst_save "$RUN_TMP/s1" "${pcs[@]}"
   for line in "${pcs[@]}"; do
     read -r name ip _ <<<"$line"
     rc="$(pc_rc "$RUN_TMP/s1" "$name")"
@@ -460,6 +466,7 @@ cmd_status() {
   (( ${#pcs[@]} > 0 )) || { echo "No lab PCs in the list."; return 0; }
   make_run_tmp
   parallel_run job_status "$RUN_TMP/st" "${pcs[@]}"
+  burst_save "$RUN_TMP/st" "${pcs[@]}"
   echo ""
   printf '%-12s %-15s %-12s %-9s %-8s %s\n' "PC" "IP" "STATE" "FIREWALL" "USB" "APPBLOCK"
   for line in "${pcs[@]}"; do
@@ -623,6 +630,32 @@ cmd_pair_code() {
   echo "  sudo bash examshield-$ES_VERSION.run --role client --server $SERVER_IP --code $PAIR_CODE"
 }
 
+# Compare CPU-scheduling algorithms on the job times measured by check/start/status.
+cmd_sched_report() {
+  local quantum=100
+  local -a jobs=()
+  while (( $# )); do
+    case "$1" in
+      --quantum) [[ "${2:-}" =~ ^[1-9][0-9]*$ ]] || die "--quantum needs a number of ms"; quantum="$2"; shift 2 ;;
+      -h|--help) echo "Usage: examctl sched-report [--quantum MS]   (default 100 ms)"; return 0 ;;
+      *)         die "Unknown option for sched-report: $1" ;;
+    esac
+  done
+  if [[ -s "$BURST_FILE" ]]; then
+    mapfile -t jobs < <(awk 'NF == 2 && $2 ~ /^[0-9]+$/' "$BURST_FILE")
+  fi
+  (( ${#jobs[@]} > 0 )) || die "No job times yet. Run 'examctl check' first."
+  echo "CPU scheduling of ExamShield jobs (1 job = 1 SSH call to 1 lab PC)"
+  echo "Burst times measured last time (ms), from $BURST_FILE:"
+  printf '   %s\n' "${jobs[@]}"
+  echo ""
+  sched_report "$MAX_PARALLEL" "$quantum" "${jobs[@]}"
+  echo ""
+  echo "Policy in use: SCHED_POLICY=$SCHED_POLICY (change it in $ES_CONF)."
+  echo "SJF gives the lowest average waiting time. Round Robin is not used for real:"
+  echo "an SSH job cannot be paused, so the engine is non-preemptive."
+}
+
 # Timer (every 10 s): publish the IPs dnsmasq added to the allow set.
 cmd_sync_allowips() {
   local -a ips
@@ -643,7 +676,7 @@ cmd_boot_restore() {
 }
 
 usage() {
-  sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  sed -n '2,25p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 main() {
@@ -665,6 +698,7 @@ main() {
     list)          cmd_list ;;
     report)        exec "$ES_HOME/report/make_report.sh" "$@" ;;
     pair-code)     cmd_pair_code ;;
+    sched-report)  cmd_sched_report "$@" ;;
     sync-allowips) cmd_sync_allowips ;;
     boot-restore)  cmd_boot_restore ;;
     version|--version) echo "ExamShield $ES_VERSION" ;;

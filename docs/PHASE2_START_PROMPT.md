@@ -13,7 +13,7 @@ That session cannot be transferred, so everything you need is in the files.
 
 - **ExamShield** = a Bash software package that locks a computer lab into exam mode (only exam sites work,
   USB storage and chat apps blocked, students without sudo, survives reboot, logs + report).
-- PHASE 1 is **done**: all 30 features (F01–F30) are built, 56 unit tests pass with fake system commands,
+- PHASE 1 is **done**: all 31 features (F01–F31) are built, 63 unit tests pass with fake system commands,
   shellcheck is clean, and a one-file installer `dist/examshield-<version>.run` can be built.
 - **Nothing has run on real Linux yet.** Your job is **PHASE 2**: install it for real, run the real tests,
   fix every bug, and prove every feature works.
@@ -80,7 +80,8 @@ Work inside `examshield/` from now on. Then read, in this order:
 6. `stop --force` test: ask the user to switch the lab PC off or unplug it, `examctl stop` must refuse,
    `stop --force` works; after the lab PC is back it must unlock itself within ~30 s.
 7. `sudo tests/integration/scale_test.sh` (fake PCs must be UNREACHABLE, finish < 30 s).
-8. `sudo examctl report` → open the HTML report in the browser.
+8. `sudo examctl report` → open the HTML report in the browser. Then `sudo examctl sched-report` (real burst
+   times after `check`/`start`; course topic CPU scheduling, see `docs/COURSE_MAPPING.md`).
 9. Teacher menu: `sudo examshield` – try every item.
 10. **USB (needs the user):** exam ON, user plugs the pen drive into the lab PC → it must not mount, and
     `/var/log/examshield/violations.csv` on the lab PC has a `USB_STORAGE` line. After `examctl stop` it works again.
@@ -101,7 +102,7 @@ Work inside `examshield/` from now on. Then read, in this order:
 
 ## When you finish
 
-1. Print a table F01–F30 with the Phase 2 result, and say clearly which features are **verified on real Linux**
+1. Print a table F01–F31 with the Phase 2 result, and say clearly which features are **verified on real Linux**
    and which are not (central mode will not be tested on this setup – say so).
 2. Make a new bundle so the user can take the fixed project back to Windows:
    `git bundle create ~/examshield-phase2-done.bundle --all`

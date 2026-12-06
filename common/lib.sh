@@ -9,6 +9,7 @@
 #   5. allowed websites + presets
 #   6. lab PC list (pcs.list)
 #   7. SSH wrapper + parallel engine   (used by examctl)
+#   8. CPU scheduling of the per-PC jobs (FCFS / SJF)
 #
 # This file is "sourced" (included) by other scripts. It is never run alone.
 # =============================================================================
@@ -127,6 +128,8 @@ config_defaults() {
   PAIR_CODE=""
   MAX_PARALLEL=10
   SSH_TIMEOUT=5
+  SCHED_POLICY="sjf"          # order of per-PC jobs: sjf (Shortest Job First) | fcfs
+  BURST_FILE="$ES_VAR/burst-times.txt"
   SSH_KEY="$ES_ETC/ssh/id_ed25519"
   SERVER_LOG="$ES_LOG/server.log"
   AGENT_LOG="$ES_LOG/agent.log"
@@ -143,6 +146,7 @@ load_config() {
   fi
   [[ "$MAX_PARALLEL" =~ ^[0-9]+$ && "$MAX_PARALLEL" -ge 1 ]] || MAX_PARALLEL=10
   [[ "$SSH_TIMEOUT" =~ ^[0-9]+$ && "$SSH_TIMEOUT" -ge 1 ]] || SSH_TIMEOUT=5
+  [[ "$SCHED_POLICY" == "fcfs" || "$SCHED_POLICY" == "sjf" ]] || SCHED_POLICY="sjf"
 }
 
 # set_config_value KEY VALUE : change (or add) one line KEY="VALUE" in examshield.conf.
@@ -389,18 +393,31 @@ rc_unreachable() { [[ "$1" == "255" || "$1" == "124" ]]; }
 #   Runs "<function> <name> <ip>" for every PC, at most MAX_PARALLEL at the same time.
 #   Each PC's output goes to <result-dir>/<name>.out and its exit code to <name>.rc,
 #   so one dead PC never blocks or breaks the others.
+#   The ORDER in which PCs get a slot is chosen by the CPU-scheduling policy
+#   SCHED_POLICY (fcfs or sjf, see sched_order). Each job's run time ("burst time")
+#   is saved in <result-dir>/<name>.ms, so the next run can use it.
 parallel_run() {
-  local func="$1" outdir="$2" line name ip running=0
+  local func="$1" outdir="$2" line name ip running=0 t0
+  local -a queue=()
   shift 2
   mkdir -p "$outdir"
-  for line in "$@"; do
+  if (( $# > 0 )); then
+    mapfile -t queue < <(sched_order "$@")
+  fi
+  for line in "${queue[@]}"; do
     read -r name ip _ <<<"$line"
+    [[ -n "$name" ]] || continue
     (
+      t0="$(date +%s%N)"
       if "$func" "$name" "$ip" >"$outdir/$name.out" 2>&1; then
         echo 0 >"$outdir/$name.rc"
       else
         echo "$?" >"$outdir/$name.rc"
       fi
+      # burst time of this job in milliseconds
+      echo $(( ($(date +%s%N) - t0) / 1000000 )) >"$outdir/$name.ms"
+      # dispatch log: in which order the jobs really started (used by tests)
+      echo "$name" >>"$outdir/.order"
     ) &
     running=$(( running + 1 ))
     # Pool is full: wait until any one job finishes.
@@ -410,6 +427,59 @@ parallel_run() {
     fi
   done
   wait || true
+}
+
+# ---- 8. CPU scheduling of the per-PC jobs (course topic: FCFS / SJF) --------------
+# Every lab PC job is like a process; MAX_PARALLEL slots are like CPUs.
+# Burst time = how long the job took last time (saved in BURST_FILE as "name ms").
+#   fcfs : First Come First Served - jobs start in list order (sorted by name)
+#   sjf  : Shortest Job First (non-preemptive) - shortest last burst first.
+#          Fast PCs are locked first, so the AVERAGE waiting time is the lowest.
+#          A PC with no history counts as 0 ms (it starts early, then gets measured).
+
+# burst_of <name> : last measured burst time in ms (0 if unknown).
+burst_of() {
+  local ms=""
+  if [[ -f "$BURST_FILE" ]]; then
+    ms="$(awk -v n="$1" '$1 == n { print $2 }' "$BURST_FILE" | tail -1)"
+  fi
+  if [[ "$ms" =~ ^[0-9]+$ ]]; then echo "$ms"; else echo 0; fi
+}
+
+# sched_order <"name ip mac" lines...> : print the lines in scheduling order.
+sched_order() {
+  local line name
+  if [[ "$SCHED_POLICY" != "sjf" ]]; then
+    printf '%s\n' "$@"
+    return 0
+  fi
+  # SJF: put the burst time in front, sort by it (stable: ties keep FCFS order), remove it.
+  for line in "$@"; do
+    read -r name _ <<<"$line"
+    printf '%s\t%s\n' "$(burst_of "$name")" "$line"
+  done | sort -s -n -k1,1 | cut -f2-
+}
+
+# burst_save <result-dir> <"name ip mac" lines...> : remember this run's burst times.
+burst_save() {
+  local outdir="$1" line name ms tmp
+  shift
+  is_dryrun && return 0
+  mkdir -p "$(dirname "$BURST_FILE")"
+  touch "$BURST_FILE"
+  tmp="$(mktemp "$BURST_FILE.XXXXXX")"
+  cp "$BURST_FILE" "$tmp"
+  for line in "$@"; do
+    read -r name _ <<<"$line"
+    ms="$(cat "$outdir/$name.ms" 2>/dev/null || true)"
+    [[ "$ms" =~ ^[0-9]+$ ]] || continue
+    # drop the old value of this PC, then add the new one
+    awk -v n="$name" '$1 != n' "$tmp" >"$tmp.2"
+    printf '%s %s\n' "$name" "$ms" >>"$tmp.2"
+    mv -f "$tmp.2" "$tmp"
+  done
+  chmod 644 "$tmp"
+  mv -f "$tmp" "$BURST_FILE"
 }
 
 # pc_rc <result-dir> <name> : exit code saved by parallel_run (255 if missing).

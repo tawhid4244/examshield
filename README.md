@@ -50,6 +50,7 @@ role menu. `bash examshield-1.0.0.run --extract <folder>` only unpacks.
 | `discover` / `add` / `remove` / `list` | Manage the lab PC list |
 | `report [session]` | CSV + HTML report of the last exam |
 | `pair-code` | Show the pairing code |
+| `sched-report [--quantum MS]` | Compare FCFS, SJF and Round Robin on the measured per-PC job times (course topic: CPU scheduling) |
 
 `sudo examshield` opens the same actions as a text menu.
 On a lab PC in an emergency: `sudo examshield-agent unlock`.
@@ -70,6 +71,6 @@ EXAM MODE: ACTIVE   (lab 504, 25 PCs, 18.4 s)
 
 ## Tests
 ```bash
-bash tools/check.sh      # LF check, bash -n, shellcheck, 56 unit tests, release build
+bash tools/check.sh      # LF check, bash -n, shellcheck, 63 unit tests, release build
 ```
 Learn how it works: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) · Viva: [docs/VIVA_CHEATSHEET.md](docs/VIVA_CHEATSHEET.md)

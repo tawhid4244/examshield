@@ -68,6 +68,8 @@ Each part below says what it does, the key commands, and the **OS / Networks cou
 - `check`, `start`, `stop`, `status`, `allow`, `report` … each per-PC action runs **in parallel**: up to `MAX_PARALLEL` background jobs (`&` + `wait -n`), each SSH call limited by `SSH_TIMEOUT`. One dead PC never blocks the rest.
 - `start` writes a **session** folder (`/var/lib/examshield/sessions/<id>/`) with start time, lab, allowed list, PC list.
 - **Topics:** process creation (fork), background jobs, concurrency, timeouts.
+- **CPU scheduling:** the jobs wait in a queue for one of the `MAX_PARALLEL` slots (= CPUs). `sched_order` puts them in **SJF** order (shortest measured time first, default) or **FCFS** (`SCHED_POLICY`). Every run saves each PC's time in `burst-times.txt`. `examctl sched-report` (`server/scheduler.sh`) calculates average waiting and turnaround time for FCFS, SJF and Round Robin on those real times. Details and the EP1–EP3 answers: `docs/COURSE_MAPPING.md`.
+- **Topics:** CPU scheduling (FCFS, SJF, Round Robin), waiting time, turnaround time, non-preemptive scheduling.
 
 ## 12. Logging and report – `report/make_report.sh`
 - Logs: `server.log`, `agent.log`, `violations.csv`, `dnsmasq.log`, kernel log (`journalctl -k`).
