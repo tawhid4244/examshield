@@ -1,0 +1,321 @@
+=====================================================================
+   ExamShield 1.0.0  -  সম্পূর্ণ ইনস্টল গাইড (ধাপে ধাপে)
+   Teacher PC (Linux Mint) + Student PC (Lab PC)
+=====================================================================
+
+এই গাইডে কী আছে:
+  অংশ ০ - কী কী লাগবে
+  অংশ ১ - পেনড্রাইভে ফাইল নেওয়া (Windows পিসিতে)
+  অংশ ২ - TEACHER PC তে ইনস্টল (Linux Mint)
+  অংশ ৩ - STUDENT PC তে ইনস্টল
+  অংশ ৪ - পরীক্ষা চালু করা (Exam START)
+  অংশ ৫ - Student PC তে টেস্ট করা
+  অংশ ৬ - পরীক্ষা বন্ধ করা + রিপোর্ট
+  অংশ ৭ - সমস্যা হলে কী করবো
+  অংশ ৮ - সব কমান্ড এক জায়গায়
+
+নিয়ম:
+  * "$" দিয়ে শুরু লাইনগুলো কমান্ড। "$" বাদ দিয়ে বাকিটা টার্মিনালে লিখে Enter চাপো।
+  * < > এর ভেতরের লেখা তোমার নিজের মান দিয়ে বদলাবে (যেমন <server-ip> -> 192.168.0.105)।
+  * sudo পাসওয়ার্ড চাইলে নিজের Linux পাসওয়ার্ড দাও। টাইপ করার সময় স্ক্রিনে কিছু দেখাবে না - এটাই স্বাভাবিক।
+
+
+---------------------------------------------------------------------
+ অংশ ০ - কী কী লাগবে
+---------------------------------------------------------------------
+
+  1. TEACHER PC  = তোমার Linux Mint পিসি।
+     -> এখানে শুধু "server" রোল ইনস্টল করবে। কখনো "client" ইনস্টল করবে না
+        (করলে এই পিসির নিজের ইন্টারনেট বন্ধ হয়ে যাবে)।
+
+  2. STUDENT PC  = আরেকটা কম্পিউটার (Ubuntu বা Linux Mint)।
+     -> না থাকলে Teacher PC তে VirtualBox দিয়ে একটা Ubuntu VM বানাও,
+        Network = "Bridged Adapter"।
+
+  3. দুইটা পিসি একই Wi-Fi / একই রাউটারে থাকতে হবে।
+  4. ইনস্টলের সময় দুইটা পিসিতেই ইন্টারনেট থাকতে হবে।
+  5. একটা পেনড্রাইভ।
+
+
+---------------------------------------------------------------------
+ অংশ ১ - পেনড্রাইভে ফাইল নেওয়া (Windows পিসিতে)
+---------------------------------------------------------------------
+
+  এই ফাইলটা পেনড্রাইভে কপি করো:
+
+      C:\My Project\OS_project\dist\examshield-1.0.0.run
+
+  (এই গাইডটাও - INSTALL_GUIDE_BANGLA.txt - পেনড্রাইভে রাখতে পারো।)
+  শুধু এই একটা .run ফাইলেই পুরো সফটওয়্যার আছে। Teacher PC আর Student PC
+  দুই জায়গাতেই এই একই ফাইল লাগবে।
+
+
+---------------------------------------------------------------------
+ অংশ ২ - TEACHER PC তে ইনস্টল (Linux Mint)
+---------------------------------------------------------------------
+
+ধাপ 2.1 - পেনড্রাইভ লাগাও, ফাইলটা একটা ফোল্ডারে কপি করো
+  সহজ উপায় (মাউস দিয়ে):
+    - Home ফোল্ডারে "examshield" নামে একটা নতুন ফোল্ডার বানাও।
+    - পেনড্রাইভ থেকে examshield-1.0.0.run ফাইলটা ওই ফোল্ডারে কপি করো।
+    - ফোল্ডারের ভেতরে খালি জায়গায় Right-click -> "Open in Terminal"।
+
+  অথবা কমান্ড দিয়ে (Terminal খোলো: Ctrl + Alt + T):
+    $ ls /media/$USER/
+        -> পেনড্রাইভের নাম দেখাবে (যেমন KINGSTON)
+    $ mkdir -p ~/examshield
+    $ cp /media/$USER/<pendrive-name>/examshield-1.0.0.run ~/examshield/
+    $ cd ~/examshield
+
+ধাপ 2.2 - ফাইলটা আছে কিনা দেখো
+    $ ls -l
+        -> examshield-1.0.0.run দেখা গেলে ঠিক আছে।
+
+ধাপ 2.3 - ইন্টারনেট আছে কিনা দেখো
+    $ ping -c 3 google.com
+        -> "3 received" দেখালে ঠিক আছে।
+
+ধাপ 2.4 - এই পিসির IP address দেখো (লিখে রাখো)
+    $ hostname -I
+        -> প্রথম সংখ্যাটা তোমার IP। যেমন: 192.168.0.105
+
+ধাপ 2.5 - প্যাকেজ লিস্ট আপডেট
+    $ sudo apt update
+
+ধাপ 2.6 - TEACHER SERVER ইনস্টল  (এটাই আসল কমান্ড)
+    $ sudo bash examshield-1.0.0.run --role server --mode lan --lab 504
+
+    এটা যা করবে:
+      - dnsmasq, nginx, nftables, whiptail ইনস্টল করবে
+      - SSH key আর একটা pairing code বানাবে
+      - examctl আর examshield কমান্ড ইনস্টল করবে
+      - "--mode lan" = রাউটারে কিছু বদলাবে না, DHCP চালু করবে না, শুধু DNS দেবে।
+
+    শেষে একটা বক্স দেখাবে, অনেকটা এরকম:
+      ==============================================================
+       ExamShield TEACHER SERVER installed  (version 1.0.0)
+         Network mode : lan
+         Server IP    : 192.168.0.105
+         Pairing code : 4829-13
+         Demo portal  : http://192.168.0.105/portal/
+       Install every lab PC with (copy the same .run file to it):
+         sudo bash examshield-1.0.0.run --role client --server 192.168.0.105 --code 4829-13
+      ==============================================================
+
+    >>> Server IP আর Pairing code অবশ্যই খাতায় লিখে রাখো! <<<
+    (পরে আবার দেখতে:  $ sudo examctl pair-code )
+
+ধাপ 2.7 - ঠিকমতো চলছে কিনা চেক করো
+    $ systemctl status dnsmasq nginx --no-pager
+        -> দুইটাতেই "active (running)" থাকতে হবে।
+    $ curl -I http://<server-ip>/portal/
+        -> "200 OK" দেখালে ঠিক আছে।
+    ব্রাউজারে http://<server-ip>/portal/ খুললে ডেমো পরীক্ষার পেজ দেখাবে।
+
+ধাপ 2.8 - Mint এর firewall (ufw) চালু থাকলে পোর্ট খুলে দাও
+    $ sudo ufw status
+    যদি "Status: active" দেখায়, তাহলে:
+    $ sudo ufw allow 80/tcp
+    $ sudo ufw allow 53
+    ("inactive" দেখালে কিছু করতে হবে না।)
+
+  Teacher PC রেডি।
+
+
+---------------------------------------------------------------------
+ অংশ ৩ - STUDENT PC তে ইনস্টল  (প্রতিটা ল্যাব পিসিতে একবার)
+---------------------------------------------------------------------
+
+  Student PC তে তোমার নিজের admin অ্যাকাউন্টে (যেটা দিয়ে Linux ইনস্টল করেছো)
+  লগইন করে কাজ করো।
+
+ধাপ 3.1 - পেনড্রাইভ থেকে একই .run ফাইল কপি করো
+    $ ls /media/$USER/
+    $ mkdir -p ~/examshield
+    $ cp /media/$USER/<pendrive-name>/examshield-1.0.0.run ~/examshield/
+    $ cd ~/examshield
+    $ ls -l
+
+ধাপ 3.2 - Teacher PC কে পাওয়া যাচ্ছে কিনা দেখো
+    $ ping -c 3 <server-ip>
+    $ curl -I http://<server-ip>/portal/
+        -> "200 OK" দেখালে দুইটা পিসি একে অপরকে দেখতে পাচ্ছে।
+
+ধাপ 3.3 - প্যাকেজ লিস্ট আপডেট
+    $ sudo apt update
+
+ধাপ 3.4 - (ঐচ্ছিক) ভুল code দিয়ে একবার চেষ্টা করো - এটা থেমে যাওয়া উচিত
+    $ sudo bash examshield-1.0.0.run --role client --server <server-ip> --code 0000-00
+        -> ভুল code এর জন্য একটা error দিয়ে থেমে যাবে। এটাই ঠিক (নিরাপত্তা)।
+
+ধাপ 3.5 - LAB PC ইনস্টল  (এটাই আসল কমান্ড)
+    $ sudo bash examshield-1.0.0.run --role client --server <server-ip> --code <pairing-code>
+
+    উদাহরণ:
+    $ sudo bash examshield-1.0.0.run --role client --server 192.168.0.105 --code 4829-13
+
+    এটা যা করবে:
+      - nftables, curl, openssh-server ইনস্টল করবে
+      - pairing code দিয়ে Teacher PC থেকে key নামাবে ("Server key received.")
+      - "examadmin" ইউজার বানাবে (Teacher PC এই ইউজার দিয়ে এই পিসি কন্ট্রোল করে)
+      - "student" ইউজার বানাবে, পাসওয়ার্ড "student", কোনো sudo নেই
+      - examshield-agent, USB rule আর self-repair timer ইনস্টল করবে
+
+    শেষে এই পিসির NAME আর IP দেখাবে। লিখে রাখো (যেমন: pc-01  192.168.0.110)।
+
+  আরো Student PC থাকলে প্রতিটাতে অংশ ৩ আবার করো।
+
+
+---------------------------------------------------------------------
+ অংশ ৪ - পরীক্ষা চালু করা  (TEACHER PC তে)
+---------------------------------------------------------------------
+
+ধাপ 4.1 - Student PC খুঁজে বের করো
+    $ sudo examctl discover
+    $ sudo examctl list
+        -> Student PC এর নাম আর IP লিস্টে দেখাবে।
+
+    খুঁজে না পেলে নিজে যোগ করো (অংশ ৩ এর শেষে পাওয়া নাম আর IP দিয়ে):
+    $ sudo examctl add <pc-name> <pc-ip>
+      উদাহরণ:  $ sudo examctl add pc-01 192.168.0.110
+
+ধাপ 4.2 - সব পিসি রেডি কিনা দেখো
+    $ sudo examctl check
+        -> শেষে দেখাবে:  READY 1 / NOT READY 0 / UNREACHABLE 0
+
+ধাপ 4.3 - পরীক্ষা চালু (EXAM MODE ON)
+    $ sudo examctl start --lab 504 --allow-preset demo-portal
+
+    এরকম দেখাবে:
+      [1/5] SSH to 1 lab PCs ........ OK
+      [2/5] USB + app lock .......... OK
+      [3/5] DNS + gateway policy .... OK
+      [4/5] Readiness: pc-01 OK
+      [5/5] Logging ................. ON
+      EXAM MODE: ACTIVE   (lab 504, 1 PCs, 3.2 s)
+
+    অন্য কোনো ওয়েবসাইট অ্যালাউ করতে চাইলে (যেমন Google Forms):
+    $ sudo examctl start --lab 504 --allow-preset google-forms
+    অথবা নিজের সাইট:
+    $ sudo examctl start --lab 504 --allow exam.diu.edu.bd
+
+ধাপ 4.4 - অবস্থা দেখো
+    $ sudo examctl status
+
+
+---------------------------------------------------------------------
+ অংশ ৫ - STUDENT PC তে টেস্ট করা  (পরীক্ষা চালু থাকা অবস্থায়)
+---------------------------------------------------------------------
+
+  Student PC তে "student" ইউজার দিয়ে লগইন করো (পাসওয়ার্ড: student)।
+
+  | কী চেষ্টা করবে                          | যা হওয়া উচিত                  |
+  |----------------------------------------|-------------------------------|
+  | ব্রাউজারে http://<server-ip>/portal/     | খুলবে (পরীক্ষার পেজ)           |
+  | google.com / chatgpt.com / facebook.com | খুলবে না                      |
+  | টার্মিনালে:  sudo ls                     | অনুমতি নেই (student এর sudo নেই) |
+  | পেনড্রাইভ লাগাও                          | খুলবে না (mount হবে না)        |
+  | Telegram / Discord খোলো (থাকলে)          | ২ সেকেন্ডের মধ্যে বন্ধ হয়ে যাবে  |
+  | Student PC restart করো                   | restart এর পরেও লক থাকবে       |
+
+  টার্মিনাল দিয়ে টেস্ট (Student PC তে):
+    $ ping -c 2 8.8.8.8
+        -> কাজ করবে না (ব্লক)
+    $ curl -m 5 https://www.google.com
+        -> কাজ করবে না (ব্লক)
+    $ curl -I http://<server-ip>/portal/
+        -> 200 OK (অ্যালাউড)
+
+
+---------------------------------------------------------------------
+ অংশ ৬ - পরীক্ষা বন্ধ করা + রিপোর্ট  (TEACHER PC তে)
+---------------------------------------------------------------------
+
+ধাপ 6.1 - পরীক্ষা বন্ধ (EXAM MODE OFF)
+    $ sudo examctl stop
+        -> "EXAM MODE: OFF"। Student PC তে আবার সব ইন্টারনেট চলবে।
+
+    কোনো Student PC বন্ধ থাকলে stop থেমে যাবে। তখন:
+    $ sudo examctl stop --force
+        (বন্ধ পিসিটা পরে চালু হলে নিজে নিজেই আনলক হয়ে যাবে।)
+
+ধাপ 6.2 - রিপোর্ট বানাও (CSV + HTML)
+    $ sudo examctl report
+        -> শেষে দেখাবে:
+           Report: /var/lib/examshield/reports/<date>_504_<id>/report.html
+           Web:    http://<server-ip>/examshield/report/latest/report.html
+        ব্রাউজারে Web লিংকটা খোলো। এতে থাকবে: কে লগইন করেছে, কোন সাইট ব্লক হয়েছে,
+        firewall drop, USB চেষ্টা, কোন অ্যাপ বন্ধ করা হয়েছে।
+
+ধাপ 6.3 - CPU Scheduling রিপোর্ট (কোর্সের টপিক)
+    $ sudo examctl sched-report
+        -> আসল মাপা সময় দিয়ে FCFS / SJF / Round Robin তুলনা দেখাবে।
+
+ধাপ 6.4 - টিচার মেনু (সব কাজ মেনু দিয়ে)
+    $ sudo examshield
+        -> Check PCs / Set allowed websites / Start / Stop / Status / Report /
+           Manage PCs / Exit  (তীর চিহ্ন দিয়ে বাছো, Enter চাপো)
+
+
+---------------------------------------------------------------------
+ অংশ ৭ - সমস্যা হলে কী করবো
+---------------------------------------------------------------------
+
+  সমস্যা: Student PC লক হয়ে আটকে আছে, Teacher PC কাজ করছে না
+    -> Student PC তে admin অ্যাকাউন্ট দিয়ে:
+    $ sudo examshield-agent unlock
+
+  সমস্যা: examctl check এ UNREACHABLE দেখাচ্ছে
+    -> Student PC চালু আছে? একই Wi-Fi তে? Teacher PC থেকে:
+    $ ping -c 3 <pc-ip>
+
+  সমস্যা: ইনস্টলের সময় apt error
+    -> ইন্টারনেট চেক করো, তারপর:
+    $ sudo apt update
+    এবং ইনস্টল কমান্ডটা আবার দাও (দুইবার চালালে কোনো ক্ষতি নেই)।
+
+  লগ দেখতে:
+    Teacher PC:  $ sudo tail -n 30 /var/log/examshield/server.log
+    Student PC:  $ sudo tail -n 30 /var/log/examshield/agent.log
+                 $ sudo cat /var/log/examshield/violations.csv
+
+  পুরো ExamShield মুছে ফেলতে (আগের অবস্থায় ফেরত):
+    প্রথমে প্রতিটা Student PC তে:
+    $ sudo /usr/local/lib/examshield/examshield-install --uninstall
+    তারপর Teacher PC তে:
+    $ sudo /usr/local/lib/examshield/examshield-install --uninstall
+
+  কোনো error বুঝতে না পারলে: পুরো error লেখাটা কপি করে রাখো (বা ছবি তোলো),
+  কোডে ঠিক করে নতুন .run ফাইল বানাতে হবে।
+
+
+---------------------------------------------------------------------
+ অংশ ৮ - সব কমান্ড এক জায়গায়
+---------------------------------------------------------------------
+
+  TEACHER PC - একবার ইনস্টল:
+    cd ~/examshield
+    sudo apt update
+    sudo bash examshield-1.0.0.run --role server --mode lan --lab 504
+
+  STUDENT PC - একবার ইনস্টল:
+    cd ~/examshield
+    sudo apt update
+    sudo bash examshield-1.0.0.run --role client --server <server-ip> --code <pairing-code>
+
+  TEACHER PC - প্রতিটা পরীক্ষায়:
+    sudo examctl discover                                     # পিসি খোঁজা
+    sudo examctl check                                        # সব রেডি?
+    sudo examctl start --lab 504 --allow-preset demo-portal   # পরীক্ষা শুরু
+    sudo examctl status                                       # অবস্থা
+    sudo examctl allow <site>                                 # চলাকালীন সাইট যোগ
+    sudo examctl stop                                         # পরীক্ষা শেষ
+    sudo examctl report                                       # রিপোর্ট
+    sudo examctl sched-report                                 # CPU scheduling তুলনা
+    sudo examshield                                           # মেনু
+    sudo examctl pair-code                                    # pairing code আবার দেখা
+    sudo examctl --help                                       # সব কমান্ডের সাহায্য
+
+=====================================================================
+  ExamShield - CSE 324 Operating Systems Lab, Daffodil International University
+=====================================================================
