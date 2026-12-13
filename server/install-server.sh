@@ -142,6 +142,7 @@ install_server() {
   pair_ensure_key
   pair_publish "$PAIR_CODE"
   setup_web
+  pair_publish_join
   setup_dnsmasq
   fwgw_apply normal
   printf '%s\n' "normal" | write_file "$ES_WWW/examshield/state/mode" 644
@@ -157,9 +158,10 @@ install_server() {
    Server IP    : $SERVER_IP   (lab side)
    Pairing code : $PAIR_CODE
    Demo portal  : http://$( [[ "$NET_MODE" == central ]] && echo "$PORTAL_HOST" || echo "$SERVER_IP/portal/" )
- Install every lab PC with (copy the same .run file to it):
+ Install every lab PC with ONE command (run it ON THE LAB PC):
+   $(join_command)
+ Or copy the same .run file to the lab PC and run:
    sudo bash examshield-$ES_VERSION.run --role client --server $SERVER_IP --code $PAIR_CODE
-   (or from the unpacked folder: sudo ./examshield-install --role client --server $SERVER_IP --code $PAIR_CODE)
  Then:  sudo examctl discover   and   sudo examctl check
  Teacher menu:  sudo examshield
 =====================================================================

@@ -155,6 +155,7 @@ OS_project/
 | `firewall-gateway.sh` | সার্ভার firewall (nftables): normal = NAT, exam = শুধু অ্যালাউড IP তে 80/443 |
 | `dnsmasq/render.sh` | dnsmasq কনফিগ বানায়: normal = সব ফরোয়ার্ড, exam = whitelist |
 | `pairing.sh` | র‍্যান্ডম pairing code + SSH key বানায়, `http://<server>/examshield/pair/<code>/server.pub` এ রাখে |
+| `join.sh` | Lab PC র এক লাইনের ইনস্টলার। সার্ভার নিজের IP বসিয়ে `http://<server>/examshield/join.sh` এ রাখে, সাথে প্রোগ্রামের প্যাকেজ |
 | `scheduler.sh` | FCFS / SJF / Round Robin হিসাব (`examctl sched-report`) |
 | `nginx/examshield.conf` | ওয়েব সাইট কনফিগ |
 | `portal/index.html` | ডেমো পরীক্ষার পেজ (টাইমার + MCQ) |
@@ -178,7 +179,7 @@ OS_project/
 | `report/make_report.sh` + `template.html` | ৪ রকম লগ পড়ে CSV + HTML রিপোর্ট বানায় |
 | `config/examshield.conf.example` | একমাত্র কনফিগ ফাইলের উদাহরণ (`/etc/examshield/examshield.conf`, permission 600) |
 | `config/presets/*.list` | রেডিমেড অ্যালাউড সাইট লিস্ট: `demo-portal`, `google-forms`, `moodle-example` |
-| `tests/run_unit.sh`, `tests/unit/` | নিজেদের লেখা টেস্ট রানার + ৬৩টা ইউনিট টেস্ট |
+| `tests/run_unit.sh`, `tests/unit/` | নিজেদের লেখা টেস্ট রানার + ৬৫টা ইউনিট টেস্ট |
 | `tests/mocks/` | নকল `ssh`, `nft`, `systemctl`, `modprobe`… (Windows এ টেস্ট করার জন্য) |
 | `tests/fixtures/` | নমুনা লগ আর প্রত্যাশিত কনফিগ |
 | `tests/integration/run_matrix.sh` | আসল Linux এ ১২টা চিটিং চেষ্টা টেস্ট |
@@ -254,7 +255,7 @@ OS_project/
 | ID | ফিচার | কী করে |
 |---|---|---|
 | F25 | Dry-run / mock | `EXAMSHIELD_DRYRUN=1` = কিছু না করে শুধু প্রিন্ট; `EXAMSHIELD_MOCK_BIN` = নকল সিস্টেম কমান্ড (Windows এ টেস্ট সম্ভব হয় এজন্য) |
-| F26 | টেস্ট | ৬৩টা ইউনিট টেস্ট, ১২টা চিটিং টেস্ট (`run_matrix.sh`), স্কেল টেস্ট, `tools/check.sh` |
+| F26 | টেস্ট | ৬৫টা ইউনিট টেস্ট, ১২টা চিটিং টেস্ট (`run_matrix.sh`), স্কেল টেস্ট, `tools/check.sh` |
 | F27 | রিলিজ | এক ফাইলের ইনস্টলার `.run` (SHA-256 চেক সহ), `.tar.gz`, `.zip` |
 | F28 | ডকুমেন্টেশন | README + `docs/` |
 | F29 | বোঝার মতো কোড | শুধু Bash, প্রতিটা ফাইলে হেডার কমেন্ট, প্রতিটা স্ক্রিপ্টে `--help`, `set -euo pipefail` |
@@ -384,11 +385,13 @@ curl -I http://<server-ip>/portal/
 ```
 Mint এ `sudo ufw status` "active" দেখালে: `sudo ufw allow 80/tcp` আর `sudo ufw allow 53`।
 
-### ধাপ ৩ – প্রতিটা Lab PC তে ইনস্টল
+### ধাপ ৩ – প্রতিটা Lab PC তে ইনস্টল (কোনো ফাইল কপি লাগবে না)
+সার্ভার ইনস্টলের শেষে যে এক লাইনের কমান্ড দেখায়, সেটা Lab PC র টার্মিনালে দাও
+(Lab PC নিজেই সার্ভার থেকে ExamShield নামিয়ে ইনস্টল করবে):
 ```bash
-sudo apt update
-sudo bash examshield-1.0.0.run --role client --server <server-ip> --code <pairing-code>
+wget -nv -O- http://<server-ip>/examshield/join.sh | sudo bash -s <pairing-code>
 ```
+বিকল্প (পেনড্রাইভে `.run` ফাইল নিয়ে): `sudo bash examshield-1.0.0.run --role client --server <server-ip> --code <pairing-code>`
 এটা `examadmin` (সার্ভার কন্ট্রোলের জন্য) আর `student` (পাসওয়ার্ড `student`, sudo নেই) ইউজার বানায়। শেষে পিসির নাম আর IP দেখায়।
 
 ### Central mode (ঐচ্ছিক, ২টা নেটওয়ার্ক কার্ড আর আলাদা ল্যাব সুইচ থাকলে)
@@ -454,7 +457,7 @@ Windows এ **Git Bash** লাগবে (Linux এ সাধারণ টার
 ```bash
 bash tools/check.sh
 ```
-এটা চালায়: CRLF চেক → সব স্ক্রিপ্টে `bash -n` → shellcheck (থাকলে) → **৬৩টা ইউনিট টেস্ট** → রিলিজ বিল্ড।
+এটা চালায়: CRLF চেক → সব স্ক্রিপ্টে `bash -n` → shellcheck (থাকলে) → **৬৫টা ইউনিট টেস্ট** → রিলিজ বিল্ড।
 শেষে `CHECK PASSED` দেখাতে হবে। শুধু ইউনিট টেস্ট: `bash tests/run_unit.sh` (বা `bash tests/run_unit.sh scheduler`)।
 
 এখানে আসল `ssh`, `nft`, `systemctl` ইত্যাদির বদলে `tests/mocks/` এর নকল কমান্ড চলে, তাই কম্পিউটারে কিছু বদলায় না।
@@ -537,7 +540,7 @@ sudo tests/integration/scale_test.sh
 | অংশ | অবস্থা |
 |---|---|
 | F01–F31 সব ফিচার বানানো | ✅ |
-| ৬৩টা ইউনিট টেস্ট (নকল সিস্টেম কমান্ড দিয়ে) | ✅ সব পাস |
+| ৬৫টা ইউনিট টেস্ট (নকল সিস্টেম কমান্ড দিয়ে) | ✅ সব পাস |
 | shellcheck | ✅ পরিষ্কার |
 | এক ফাইলের ইনস্টলার `.run` | ✅ |
 | আসল Linux এ ইনস্টল আর ১২টা টেস্ট (Phase 2) | ⏳ চলছে — প্রথমবার কিছু ছোট বাগ আসতে পারে (বিশেষ করে dnsmasq/nftables সেটিং) |

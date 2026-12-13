@@ -114,3 +114,32 @@ test_pair_code_format() {
   valid_pair_code "$a" || fail_test "bad code $a"
   [[ "$a" != "$b" ]] || fail_test "codes should be random"
 }
+
+test_server_publishes_one_line_lab_pc_installer() {
+  local out
+  out="$("$INSTALLER" --dry-run --role server --mode central --wan-nic enp0s3 --lab-nic enp0s8 --yes 2>&1)"
+  assert_contains "$out" "tar -czf $ES_ROOT/var/www/examshield/examshield/pkg/examshield.tar.gz"
+  assert_contains "$out" "write $ES_ROOT/var/www/examshield/examshield/join.sh (mode 644)"
+  assert_contains "$out" "wget -nv -O- http://10.10.10.1/examshield/join.sh | sudo bash -s "
+}
+
+test_join_script_is_rendered_and_checks_input() {
+  load_lib
+  # shellcheck source=../../server/pairing.sh
+  source "$REPO/server/pairing.sh"
+  INSTALL_DIR="$TEST_TMP/lib/examshield"
+  mkdir -p "$INSTALL_DIR"
+  echo "fake installer" >"$INSTALL_DIR/examshield-install"
+  SERVER_IP="192.168.0.105"
+  PAIR_CODE="4829-13"
+  pair_publish_join
+  local web="$ES_ROOT/var/www/examshield/examshield" out
+  assert_contains "$(tar -tzf "$web/pkg/examshield.tar.gz")" "examshield/examshield-install"
+  assert_contains "$(cat "$web/join.sh")" 'SERVER="192.168.0.105"'
+  assert_not_contains "$(cat "$web/join.sh")" "@SERVER@"
+  assert_eq "wget -nv -O- http://192.168.0.105/examshield/join.sh | sudo bash -s 4829-13" "$(join_command)"
+  out="$(bash "$web/join.sh" 2>&1)" && fail_test "no code must fail"
+  assert_contains "$out" "looks like 4829-13"
+  out="$(bash "$web/join.sh" '1234-56;id' 2>&1)" && fail_test "bad code must fail"
+  assert_contains "$out" "Usage:"
+}

@@ -21,6 +21,7 @@ Minimum 1 server + 1 lab PC; recommended 1 + 3.
 ```bash
 sudo bash examshield-1.0.0.run --role server --mode central --lab 504            # teacher server
 sudo bash examshield-1.0.0.run --role client --server 10.10.10.1 --code 4829-13  # each lab PC
+wget -nv -O- http://10.10.10.1/examshield/join.sh | sudo bash -s 4829-13      # each lab PC, no file needed
 ```
 It checks its own SHA-256 checksum, unpacks to `/usr/local/src/examshield-1.0.0` (docs and tests stay
 there, e.g. `tests/integration/run_matrix.sh`) and runs the normal installer. Without options it shows the
@@ -47,6 +48,11 @@ sudo ./examshield-install --role server --mode lan --lab 504
 At the end it prints the **pairing code** and the lab PC command. Show it again any time: `sudo examctl pair-code`.
 
 ## 4. Install every LAB PC
+Easiest: on the lab PC run the ONE line the server printed (the lab PC downloads ExamShield from the server):
+```bash
+wget -nv -O- http://10.10.10.1/examshield/join.sh | sudo bash -s 4829-13
+```
+Or, with a copy of the project on the lab PC:
 ```bash
 sudo ./examshield-install --role client --server 10.10.10.1 --code 4829-13
 ```

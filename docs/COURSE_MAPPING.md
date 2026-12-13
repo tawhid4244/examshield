@@ -76,7 +76,7 @@ There is no "scheduler" in the problem statement. Our own idea was to **model th
 | burst time | how long that PC took last time (measured in ms, saved in `/var/lib/examshield/burst-times.txt`) |
 | ready queue | the PC list, sorted by `sched_order` |
 | dispatcher | `parallel_run` (`&` starts a job, `wait -n` waits for a free slot) |
-| starvation protection | unknown PCs get burst 0 (go first); dead PCs time out after `SSH_TIMEOUT` |
+| new PC | no measurement yet = burst 0, so it simply goes first (like FCFS); a dead PC times out after `SSH_TIMEOUT` and goes last next time |
 
 SJF needs the burst time *before* the job runs, which a real OS does not know. We solve this like an OS
 estimates it: **from the previous run** (every `check`, `start` and `status` updates the file).

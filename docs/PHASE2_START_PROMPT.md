@@ -13,7 +13,7 @@ That session cannot be transferred, so everything you need is in the files.
 
 - **ExamShield** = a Bash software package that locks a computer lab into exam mode (only exam sites work,
   USB storage and chat apps blocked, students without sudo, survives reboot, logs + report).
-- PHASE 1 is **done**: all 31 features (F01–F31) are built, 63 unit tests pass with fake system commands,
+- PHASE 1 is **done**: all 31 features (F01–F31) are built, 65 unit tests pass with fake system commands,
   shellcheck is clean, and a one-file installer `dist/examshield-<version>.run` can be built.
 - **Nothing has run on real Linux yet.** Your job is **PHASE 2**: install it for real, run the real tests,
   fix every bug, and prove every feature works.
@@ -63,14 +63,13 @@ Work inside `examshield/` from now on. Then read, in this order:
 1. **Server install:** `sudo ./examshield-install --role server --mode lan --lab 504`.
    Check: `systemctl status dnsmasq nginx`, `sudo nft list ruleset`, `curl http://<server-ip>/portal/`,
    this PC still resolves names (`resolvectl query example.com`), wrong pairing code → HTTP 404.
-2. **Give the lab PC the installer:** `bash tools/make-release.sh`, then make the `.run` file downloadable:
-   `sudo cp dist/examshield-*.run /var/www/examshield/` . Tell the user to run **on the lab PC**
-   (write it clearly as "ON THE LAB PC"):
+2. **Lab PC install:** the server publishes the package and a one-line installer. Tell the user to run
+   **on the lab PC** (write it clearly as "ON THE LAB PC"; `sudo examctl pair-code` prints it):
    ```bash
-   curl -O http://<server-ip>/examshield-<version>.run
-   sudo bash examshield-<version>.run --role client --server <server-ip> --code <pairing-code>
+   wget -nv -O- http://<server-ip>/examshield/join.sh | sudo bash -s <pairing-code>
    ```
-   (Pen drive is the fallback.) First let them try a **wrong code** once to prove the 404 error.
+   (Fallback: the `.run` file by pen drive, `sudo bash examshield-<version>.run --role client --server <server-ip> --code <code>`.)
+   First let them try a **wrong code** once (e.g. `... | sudo bash -s 0000-00`) to prove the "Wrong pairing code" error.
 3. `sudo examctl discover` → `sudo examctl check` → `sudo examctl start --lab 504 --allow-preset demo-portal`.
 4. `sudo tests/integration/run_matrix.sh <lab-pc-name>` – all 12 must PASS (it ends with `examctl stop`).
    Then `sudo tests/integration/run_matrix.sh <lab-pc-name> --mode normal` – blocking tests must show the

@@ -92,6 +92,8 @@ install_client() {
     code="$(ask "Pairing code (shown on the server)" "")"
   fi
   valid_pair_code "$code" || die "The pairing code looks like 4829-13."
+  # curl is needed for the key download (Ubuntu desktop does not always have it).
+  command -v curl >/dev/null 2>&1 || apt_install curl
   key="$(download_server_key "$server" "$code")"
   echo "Server key received."
   apt_install nftables curl openssh-server bind9-dnsutils

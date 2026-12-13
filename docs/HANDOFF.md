@@ -1,10 +1,11 @@
 # HANDOFF – read this first in a new Claude Code session
 
 **Status (end of PHASE 1, 2026-12-04):** the full system is built. All Windows-side checks pass
-(`bash tools/check.sh` → CHECK PASSED: LF only, bash -n on all scripts, shellcheck clean, 63 unit tests, release build).
+(`bash tools/check.sh` → CHECK PASSED: LF only, bash -n on all scripts, shellcheck clean, 65 unit tests, release build).
 
 ## Done
 - Everything in `docs/FEATURE_CHECKLIST.md` (F01–F31) has code + unit tests (or is interactive / docs).
+- 2026-12-13: one-line lab PC install (`join.sh`, D23); client installs curl before the key download; burst_save never stops a command.
 - F31 (2026-12-06): CPU scheduling of per-PC jobs (SJF default, FCFS) + `examctl sched-report`; course mapping with EP1–EP3 in `docs/COURSE_MAPPING.md`.
 - Release: `dist/examshield-1.0.0.run` (one-file installer), `.tar.gz`, `.zip`, `SHA256SUMS` (rebuild: `bash tools/make-release.sh`).
 

@@ -22,7 +22,7 @@
 20. **What is in the report?** Attendance (from `last`/wtmp), blocked DNS lookups, firewall drops, USB attempts and killed apps, per PC, as CSV and HTML.
 21. **What are the limitations?** Phones/mobile data, a second hidden device, plain-HTTP pairing, and allowing `docs.google.com` also allows other Google Docs.
 22. **What if the server crashes during the exam?** Lab PCs stay locked (fail-closed); in central mode they also lose internet. The teacher can unlock a PC locally with `sudo examshield-agent unlock`.
-23. **How did you test it without a lab?** On Windows: 63 unit tests with fake system commands (mocks) and dry-run mode. On Linux VMs: an integration matrix of 12 cheating attempts and a 25-PC scale test.
+23. **How did you test it without a lab?** On Windows: 65 unit tests with fake system commands (mocks) and dry-run mode. On Linux VMs: an integration matrix of 12 cheating attempts and a 25-PC scale test.
 24. **Which OS topics does it use?** Processes and signals, kernel modules, users/groups and permissions, sudo, systemd services and timers, udev; networking: DNS, DHCP, NAT, routing, firewall.
 25. **Which part is your own work?** The whole design and all scripts (installer, examctl, agent, firewall rules, report, tests); we use standard Ubuntu tools (nftables, dnsmasq, nginx, OpenSSH, systemd) as building blocks.
 

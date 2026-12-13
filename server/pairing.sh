@@ -41,3 +41,20 @@ pair_publish() {
   run_cmd cp "$SSH_KEY.pub" "$dir/$code/server.pub"
   run_cmd chmod 644 "$dir/$code/server.pub"
 }
+
+# pair_publish_join : publish the lab PC package and the one-line installer join.sh.
+# A lab PC then installs with:  wget -nv -O- http://<server>/examshield/join.sh | sudo bash -s <code>
+# (Only the program is public; without the pairing code the lab PC gets no server key.)
+pair_publish_join() {
+  local web="$ES_WWW/examshield"
+  run_cmd mkdir -p "$web/pkg"
+  run_cmd tar -czf "$web/pkg/examshield.tar.gz" -C "$(dirname "$INSTALL_DIR")" "$(basename "$INSTALL_DIR")"
+  run_cmd chmod 644 "$web/pkg/examshield.tar.gz"
+  sed -e "s/@SERVER@/$SERVER_IP/" -e "s/@VERSION@/$ES_VERSION/" "$ES_HOME/server/join.sh" \
+    | write_file "$web/join.sh" 644
+}
+
+# join_command : the one line to run on a lab PC.
+join_command() {
+  echo "wget -nv -O- http://$SERVER_IP/examshield/join.sh | sudo bash -s $PAIR_CODE"
+}

@@ -30,7 +30,7 @@ Phase 1 = Windows (Git Bash, mocks). Phase 2 = real Ubuntu 24.04 VMs.
 | F23 | Teacher whiptail menu + select fallback | `server/examshield` | bash -n + shellcheck (interactive) | ⚠️ | ⏳ |
 | F24 | Uninstall + emergency unlock | `server/install-server.sh`, `client/install-client.sh`, agent `unlock` | test_install: uninstall_plans; test_agent: unlock_restores | ✅ ⚠️ | ⏳ |
 | F25 | Dry-run / mock mode | `common/lib.sh` (`run_cmd`, `write_file`, `ES_ROOT`), `tests/mocks/` | test_lib: run_cmd_dry_run, mock_bin_is_first_in_path | ✅ | n/a |
-| F26 | Tests (unit, integration matrix, scale, check.sh) | `tests/`, `tools/check.sh` | 63 unit tests; integration scripts bash -n + shellcheck | ✅ unit / ⚠️ integration | ⏳ |
+| F26 | Tests (unit, integration matrix, scale, check.sh) | `tests/`, `tools/check.sh` | 65 unit tests; integration scripts bash -n + shellcheck | ✅ unit / ⚠️ integration | ⏳ |
 | F27 | Release package (.tar.gz, .zip, one-file .run, SHA256SUMS, LF, chmod) | `tools/make-release.sh`, `tools/make-selfextract.sh`, `tools/selfextract-header.sh`, `.gitattributes`, `VERSION` | check.sh step 5; test_selfextract (4) | ✅ | ⏳ |
 | F28 | Documentation | `README.md`, `docs/*.md` | — | ✅ | ⏳ update |
 | F29 | Explainability rules (Bash only, headers, comments, --help, set -euo pipefail) | all scripts | check.sh (bash -n, shellcheck) | ✅ | n/a |

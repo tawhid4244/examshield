@@ -17,7 +17,9 @@ During the exam, on every lab PC:
 ```bash
 # Teacher server (2 network cards: internet + lab)
 sudo ./examshield-install --role server --mode central --lab 504
-# Each lab PC (code is printed by the server install)
+# Each lab PC: ONE command, downloads ExamShield from the server (code is printed by the server install)
+wget -nv -O- http://10.10.10.1/examshield/join.sh | sudo bash -s 4829-13
+# (or, from a copy of the project on the lab PC:)
 sudo ./examshield-install --role client --server 10.10.10.1 --code 4829-13
 # Teacher
 sudo examctl discover
@@ -35,6 +37,7 @@ Full guide: [docs/INSTALL.md](docs/INSTALL.md).
 ```bash
 sudo bash examshield-1.0.0.run --role server --mode central --lab 504            # teacher server
 sudo bash examshield-1.0.0.run --role client --server 10.10.10.1 --code 4829-13  # each lab PC
+wget -nv -O- http://10.10.10.1/examshield/join.sh | sudo bash -s 4829-13      # each lab PC, no file needed
 ```
 It checks its own SHA-256 checksum, unpacks to `/usr/local/src/examshield-1.0.0` (docs and tests stay
 there, e.g. `tests/integration/run_matrix.sh`) and runs the normal installer. Without options it shows the
@@ -73,6 +76,6 @@ EXAM MODE: ACTIVE   (lab 504, 25 PCs, 18.4 s)
 
 ## Tests
 ```bash
-bash tools/check.sh      # LF check, bash -n, shellcheck, 63 unit tests, release build
+bash tools/check.sh      # LF check, bash -n, shellcheck, 65 unit tests, release build
 ```
 Learn how it works: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) · Viva: [docs/VIVA_CHEATSHEET.md](docs/VIVA_CHEATSHEET.md)

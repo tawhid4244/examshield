@@ -465,7 +465,9 @@ burst_save() {
   local outdir="$1" line name ms tmp
   shift
   is_dryrun && return 0
-  mkdir -p "$(dirname "$BURST_FILE")"
+  # Timing data is only a hint: never let it stop a command (e.g. run without root).
+  mkdir -p "$(dirname "$BURST_FILE")" 2>/dev/null || return 0
+  [[ -w "$(dirname "$BURST_FILE")" ]] || return 0
   touch "$BURST_FILE"
   tmp="$(mktemp "$BURST_FILE.XXXXXX")"
   cp "$BURST_FILE" "$tmp"
