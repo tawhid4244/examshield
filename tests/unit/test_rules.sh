@@ -28,6 +28,22 @@ test_fw_gateway_rulesets() {
   assert_not_contains "$(cat "$FIX/expected/fw-gw-central-normal.nft")" "chain forward" "normal mode forwards everything"
 }
 
+# Bug found in the Linux test: after "disallow A; allow B" site A still opened,
+# because "ct state established accept" came before the allow-list check and the
+# browser kept its old connection to A open. Now the allow-list is checked first.
+test_fw_disallowed_site_stops_even_if_connection_is_open() {
+  load_rules
+  local pc gw
+  pc="$(fwpc_render 10.10.10.1 1.2.3.4)"
+  assert_not_contains "$pc" "established,related accept" "lab PC: no blanket accept for old connections"
+  gw="$(fwgw_render exam central enp0s8 enp0s3 10.10.10.0/24 1.2.3.4)"
+  # in the forward chain the lab drop must come BEFORE the established accept
+  local drop_line est_line
+  drop_line="$(grep -n 'iifname "enp0s8" drop' <<<"$gw" | cut -d: -f1)"
+  est_line="$(grep -n 'ct state established' <<<"$gw" | cut -d: -f1)"
+  (( drop_line < est_line )) || fail_test "gateway: lab drop must come before ct state established"
+}
+
 test_fw_apply_calls_nft() {
   load_rules
   write_server_conf

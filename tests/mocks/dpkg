@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Fake "dpkg" for unit tests (see _generic). Default: package NOT installed.
+export MOCK_RC_dpkg="${MOCK_RC_dpkg:-1}"
+exec bash "$(dirname "$0")/_generic" dpkg "$@"

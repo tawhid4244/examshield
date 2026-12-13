@@ -66,7 +66,7 @@ Work inside `examshield/` from now on. Then read, in this order:
 2. **Lab PC install:** the server publishes the package and a one-line installer. Tell the user to run
    **on the lab PC** (write it clearly as "ON THE LAB PC"; `sudo examctl pair-code` prints it):
    ```bash
-   wget -nv -O- http://<server-ip>/examshield/join.sh | sudo bash -s <pairing-code>
+   wget -nv -O- <server-ip>/join | sudo bash -s <pairing-code>
    ```
    (Fallback: the `.run` file by pen drive, `sudo bash examshield-<version>.run --role client --server <server-ip> --code <code>`.)
    First let them try a **wrong code** once (e.g. `... | sudo bash -s 0000-00`) to prove the "Wrong pairing code" error.

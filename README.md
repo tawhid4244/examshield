@@ -20,7 +20,7 @@ During the exam, on every lab PC:
 # Teacher server (2 network cards: internet + lab)
 sudo ./examshield-install --role server --mode central --lab 504
 # Each lab PC: ONE command, downloads ExamShield from the server (code is printed by the server install)
-wget -nv -O- http://10.10.10.1/examshield/join.sh | sudo bash -s 4829-13
+wget -nv -O- 10.10.10.1/join | sudo bash -s 4829-13
 # (or, from a copy of the project on the lab PC:)
 sudo ./examshield-install --role client --server 10.10.10.1 --code 4829-13
 # Teacher
@@ -39,7 +39,7 @@ Full guide: [docs/INSTALL.md](docs/INSTALL.md).
 ```bash
 sudo bash examshield-1.0.0.run --role server --mode central --lab 504            # teacher server
 sudo bash examshield-1.0.0.run --role client --server 10.10.10.1 --code 4829-13  # each lab PC
-wget -nv -O- http://10.10.10.1/examshield/join.sh | sudo bash -s 4829-13      # each lab PC, no file needed
+wget -nv -O- 10.10.10.1/join | sudo bash -s 4829-13      # each lab PC, no file needed
 ```
 It checks its own SHA-256 checksum, unpacks to `/usr/local/src/examshield-1.0.0` (docs and tests stay
 there, e.g. `tests/integration/run_matrix.sh`) and runs the normal installer. Without options it shows the

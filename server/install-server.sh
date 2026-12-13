@@ -27,14 +27,32 @@ nic_ipv4() {
   ip -4 -o addr show dev "$1" 2>/dev/null | awk '{ print $4 }' | cut -d/ -f1 | head -1
 }
 
+# has_lab_nic : true if there is a second wired card that could be the lab card
+# (not the internet card, not Wi-Fi, not a virtual bridge, cable not unplugged).
+has_lab_nic() {
+  local wan line nic
+  wan="$(default_route_nic)"
+  while read -r line; do
+    [[ "$line" == *NO-CARRIER* ]] && continue
+    nic="$(echo "$line" | awk -F': ' '{ print $2 }' | sed 's/@.*//')"
+    case "$nic" in
+      lo|"$wan"|wl*|docker*|virbr*|veth*|br-*|tun*|tap*) continue ;;
+    esac
+    return 0
+  done < <(ip -o link show 2>/dev/null)
+  return 1
+}
+
 # choose_network : sets NET_MODE, WAN_NIC, LAB_NIC, SERVER_IP, LAB_SUBNET
 choose_network() {
-  local mode="$OPT_MODE" nic
+  local mode="$OPT_MODE" nic def=1
   if [[ -z "$mode" ]]; then
+    # No second wired card (Wi-Fi, or all PCs on the same router) -> suggest LAN mode.
+    has_lab_nic || def=2
     echo "Network mode:"
-    echo "  [1] central - this server is the lab's gateway (2 network cards)  (default)"
-    echo "  [2] lan     - lab PCs are on the existing university LAN (DNS only)"
-    case "$(ask "Choose 1 or 2" "1")" in
+    echo "  [1] central - this server is the lab's gateway (needs 2 network cards)"
+    echo "  [2] lan     - all PCs are on the same router / Wi-Fi / university LAN (DNS only)"
+    case "$(ask "Choose 1 or 2" "$def")" in
       2) mode="lan" ;;
       *) mode="central" ;;
     esac

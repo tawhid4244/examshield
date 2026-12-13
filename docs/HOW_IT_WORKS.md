@@ -41,7 +41,7 @@ Each part below says what it does, the key commands, and the **OS / Networks cou
 - Server (central, exam): `forward` chain – lab → allow-set on TCP 80/443 accepted, everything else logged `EXAMSHIELD-DROP` and dropped.
 - Lab PC (both modes, exam): `output` chain – allow loopback, replies, the server, DHCP, web to the allow set; everything else logged `EXAMSHIELD-PC-DROP` and dropped. So 8.8.8.8, direct IPs, VPNs, DoH (1.1.1.1:443) and IPv6 are blocked.
 - Why **both DNS and firewall?** DNS blocking alone is bypassed by typing an IP or using another DNS server; the firewall alone cannot know which IPs belong to a website. Together: DNS says *which names*, the firewall enforces *which IPs*.
-- **Topics:** packet filtering, chains/hooks, stateful firewall (`ct state established`), logging via the kernel log.
+- **Topics:** packet filtering, chains/hooks, stateful vs. stateless rules (`ct state established` only for replies AFTER the allow-list check, so a disallowed site stops at once), logging via the kernel log.
 
 ## 7. Lab PC agent – `client/examshield-agent`
 - `lock`: writes state `exam`, blocks USB, loads the firewall, points DNS to the server (`resolvectl`), starts the app blocker.

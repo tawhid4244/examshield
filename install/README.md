@@ -17,7 +17,7 @@ wget https://github.com/tawhid4244/examshield/raw/master/install/examshield-1.0.
 sudo bash examshield-1.0.0.run --role server --mode lan --lab 504
 
 # STUDENT PC (Teacher PC র ইনস্টল শেষে এই লাইনটা দেখাবে)
-wget -nv -O- http://<server-ip>/examshield/join.sh | sudo bash -s <pairing-code>
+wget -nv -O- <server-ip>/join | sudo bash -s <pairing-code>
 ```
 
 **নিয়ম:**
@@ -86,7 +86,7 @@ sudo bash examshield-1.0.0.run --role server --mode lan --lab 504
    Pairing code : 4829-13
    Demo portal  : http://192.168.0.105/portal/
  Install every lab PC with ONE command (run it ON THE LAB PC):
-   wget -nv -O- http://192.168.0.105/examshield/join.sh | sudo bash -s 4829-13
+   wget -nv -O- 192.168.0.105/join | sudo bash -s 4829-13
 =====================================================================
 ```
 > 📌 **`wget ...` লাইনটা পুরোটা লিখে রাখো (বা ছবি তোলো)।** এটাই Student PC র কমান্ড।
@@ -124,15 +124,15 @@ ping -c 3 <server-ip>
 
 **C2. (টেস্ট) ভুল কোড দিয়ে একবার — থেমে যাওয়া উচিত:**
 ```bash
-wget -nv -O- http://<server-ip>/examshield/join.sh | sudo bash -s 0000-00
+wget -nv -O- <server-ip>/join | sudo bash -s 0000-00
 ```
 → `Wrong pairing code '0000-00'` দেখিয়ে থেমে যাবে। ✅
 
 **C3. ইনস্টল করো** (Teacher PC র বক্সের লাইনটা):
 ```bash
-wget -nv -O- http://<server-ip>/examshield/join.sh | sudo bash -s <pairing-code>
+wget -nv -O- <server-ip>/join | sudo bash -s <pairing-code>
 ```
-উদাহরণ: `wget -nv -O- http://192.168.0.105/examshield/join.sh | sudo bash -s 4829-13`
+উদাহরণ: `wget -nv -O- 192.168.0.105/join | sudo bash -s 4829-13`
 
 এটা যা করে: সার্ভার থেকে প্যাকেজ নামায় → pairing code দিয়ে সার্ভারের key নেয় →
 `examadmin` ইউজার (সার্ভার কন্ট্রোলের জন্য) → `student` ইউজার (পাসওয়ার্ড `student`, sudo নেই) →
@@ -347,7 +347,7 @@ sudo bash examshield-1.0.0.run --role server --mode lan --lab 504
 
 **STUDENT PC — একবার ইনস্টল (কোনো ফাইল লাগে না):**
 ```bash
-wget -nv -O- http://<server-ip>/examshield/join.sh | sudo bash -s <pairing-code>
+wget -nv -O- <server-ip>/join | sudo bash -s <pairing-code>
 ```
 
 **TEACHER PC — প্রতিটা পরীক্ষায়:**

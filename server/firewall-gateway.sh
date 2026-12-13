@@ -55,13 +55,14 @@ EOF
   # EXAM MODE: what the lab may reach through the server
   chain forward {
     type filter hook forward priority 0; policy accept;
-    # replies to allowed connections
-    ct state established,related accept
-    # web only to the allowed exam websites
+    # web only to the allowed exam websites. Checked for EVERY packet (also old
+    # open connections), so a site removed with "examctl disallow" stops at once.
     iifname "$lab" ip daddr @allow4 tcp dport { 80, 443 } accept
     # everything else from the lab: log (max 20 lines/s) and drop
     iifname "$lab" limit rate 20/second burst 50 packets log prefix "EXAMSHIELD-DROP "
     iifname "$lab" drop
+    # replies coming back from the allowed websites
+    ct state established,related accept
   }
 EOF
     fi

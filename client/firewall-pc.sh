@@ -6,7 +6,7 @@
 # (for example to iptables + ipset) without touching anything else.
 #
 # Exam mode rules for traffic LEAVING the PC (hook "output"):
-#   allow: loopback, replies (established), everything to the ExamShield server,
+#   allow: loopback, everything to the ExamShield server,
 #          DHCP renewals, HTTP/HTTPS to the allowed exam-site IPs (set "allow4")
 #   drop + log (prefix EXAMSHIELD-PC-DROP): everything else
 #          (Google DNS 8.8.8.8, direct IPs, VPNs, DNS-over-HTTPS, IPv6 ...)
@@ -44,15 +44,15 @@ EOF
     type filter hook output priority 0; policy accept;
     # 1. the computer may always talk to itself
     oifname "lo" accept
-    # 2. replies to connections that are already allowed (also SSH from the server)
-    ct state established,related accept
-    # 3. everything to the ExamShield server (DNS, exam portal)
+    # 2. everything to the ExamShield server (DNS, exam portal, SSH replies)
     ip daddr $server accept
-    # 4. DHCP lease renewal
+    # 3. DHCP lease renewal
     udp dport { 67, 68 } accept
-    # 5. web (HTTP/HTTPS) only to the allowed exam websites
+    # 4. web (HTTP/HTTPS) only to the allowed exam websites.
+    #    No "ct state established" rule: EVERY packet is checked, so a site removed
+    #    with "examctl disallow" stops at once, even in a tab that is already open.
     ip daddr @allow4 tcp dport { 80, 443 } accept
-    # 6. everything else is logged (max 20 lines/s) and dropped
+    # 5. everything else is logged (max 20 lines/s) and dropped
     limit rate 20/second burst 50 packets log prefix "EXAMSHIELD-PC-DROP "
     drop
   }

@@ -111,10 +111,19 @@ fix_permissions() {
   return 0
 }
 
-# apt_install <package...>
+# apt_install <package...> : install only the packages that are missing.
 apt_install() {
-  run_cmd env DEBIAN_FRONTEND=noninteractive apt-get update -q
-  run_cmd env DEBIAN_FRONTEND=noninteractive apt-get install -y -q "$@"
+  local p
+  local -a missing=()
+  for p in "$@"; do
+    dpkg -s "$p" >/dev/null 2>&1 || missing+=("$p")
+  done
+  (( ${#missing[@]} > 0 )) || return 0
+  # A failed "update" is only a warning: the old package lists often still work.
+  run_cmd env DEBIAN_FRONTEND=noninteractive apt-get update -q \
+    || warn "apt-get update failed. Trying to install anyway."
+  run_cmd env DEBIAN_FRONTEND=noninteractive apt-get install -y -q "${missing[@]}" \
+    || die "Could not install: ${missing[*]}. This PC needs internet for this step. Check:  ping -c2 8.8.8.8   and   ip route"
 }
 
 # copy_program_files : the whole program goes to /usr/local/lib/examshield (root-owned, 755).

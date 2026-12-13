@@ -16,7 +16,7 @@ cd examshield-1.0.0 && bash tools/check.sh       # unit tests also pass on Linux
 1. Server: `sudo ./examshield-install --role server --mode central --lab 504`
    - check: `systemctl status dnsmasq nginx`, `sudo nft list ruleset`, `curl http://10.10.10.1/portal/`,
      `resolvectl status` (server DNS still works), `curl -I http://10.10.10.1/examshield/pair/0000-00/server.pub` → 404.
-2. Each lab PC: `wget -nv -O- http://10.10.10.1/examshield/join.sh | sudo bash -s <code>`
+2. Each lab PC: `wget -nv -O- 10.10.10.1/join | sudo bash -s <code>`
    (or `sudo ./examshield-install --role client --server 10.10.10.1 --code <code>`)
    - wrong code first → must print "Wrong pairing code".
 3. `sudo examctl discover && sudo examctl check` → all READY.

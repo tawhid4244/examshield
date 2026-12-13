@@ -155,7 +155,7 @@ OS_project/
 | `firewall-gateway.sh` | সার্ভার firewall (nftables): normal = NAT, exam = শুধু অ্যালাউড IP তে 80/443 |
 | `dnsmasq/render.sh` | dnsmasq কনফিগ বানায়: normal = সব ফরোয়ার্ড, exam = whitelist |
 | `pairing.sh` | র‍্যান্ডম pairing code + SSH key বানায়, `http://<server>/examshield/pair/<code>/server.pub` এ রাখে |
-| `join.sh` | Lab PC র এক লাইনের ইনস্টলার। সার্ভার নিজের IP বসিয়ে `http://<server>/examshield/join.sh` এ রাখে, সাথে প্রোগ্রামের প্যাকেজ |
+| `join.sh` | Lab PC র এক লাইনের ইনস্টলার। সার্ভার নিজের IP বসিয়ে `http://<server>/examshield/join.sh` এ রাখে (ছোট ঠিকানা: `<server>/join`), সাথে প্রোগ্রামের প্যাকেজ |
 | `scheduler.sh` | FCFS / SJF / Round Robin হিসাব (`examctl sched-report`) |
 | `nginx/examshield.conf` | ওয়েব সাইট কনফিগ |
 | `portal/index.html` | ডেমো পরীক্ষার পেজ (টাইমার + MCQ) |
@@ -386,7 +386,7 @@ Mint এ `sudo ufw status` "active" দেখালে: `sudo ufw allow 80/tcp` 
 সার্ভার ইনস্টলের শেষে যে এক লাইনের কমান্ড দেখায়, সেটা Lab PC র টার্মিনালে দাও
 (Lab PC নিজেই সার্ভার থেকে ExamShield নামিয়ে ইনস্টল করবে):
 ```bash
-wget -nv -O- http://<server-ip>/examshield/join.sh | sudo bash -s <pairing-code>
+wget -nv -O- <server-ip>/join | sudo bash -s <pairing-code>
 ```
 বিকল্প (পেনড্রাইভে `.run` ফাইল নিয়ে): `sudo bash examshield-1.0.0.run --role client --server <server-ip> --code <pairing-code>`
 এটা `examadmin` (সার্ভার কন্ট্রোলের জন্য) আর `student` (পাসওয়ার্ড `student`, sudo নেই) ইউজার বানায়। শেষে পিসির নাম আর IP দেখায়।

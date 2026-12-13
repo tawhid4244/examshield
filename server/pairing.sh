@@ -56,5 +56,5 @@ pair_publish_join() {
 
 # join_command : the one line to run on a lab PC.
 join_command() {
-  echo "wget -nv -O- http://$SERVER_IP/examshield/join.sh | sudo bash -s $PAIR_CODE"
+  echo "wget -nv -O- $SERVER_IP/join | sudo bash -s $PAIR_CODE"
 }

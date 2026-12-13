@@ -3,9 +3,9 @@
 # server/join.sh - ONE-LINE installer for a LAB PC, served by the teacher server.
 #
 # The server fills in its own address and publishes this file at
-#     http://<server>/examshield/join.sh
+#     http://<server>/examshield/join.sh   (short address: <server>/join)
 # On each lab PC the lab admin runs ONE command (no pen drive needed):
-#     wget -nv -O- http://<server>/examshield/join.sh | sudo bash -s <pairing-code>
+#     wget -nv -O- <server>/join | sudo bash -s <pairing-code>
 # It downloads the ExamShield package from the server and runs the normal
 # installer as a lab PC (examshield-install --role client ...).
 # =============================================================================
@@ -27,7 +27,7 @@ fetch() {
 main() {
   local code="${1:-}"
   if [[ ! "$code" =~ ^[0-9]{4}-[0-9]{2}$ ]]; then
-    echo "Usage: wget -nv -O- http://$SERVER/examshield/join.sh | sudo bash -s <pairing-code>" >&2
+    echo "Usage: wget -nv -O- $SERVER/join | sudo bash -s <pairing-code>" >&2
     echo "The pairing code looks like 4829-13 (see it on the server: sudo examctl pair-code)." >&2
     exit 1
   fi

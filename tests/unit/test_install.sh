@@ -120,7 +120,7 @@ test_server_publishes_one_line_lab_pc_installer() {
   out="$("$INSTALLER" --dry-run --role server --mode central --wan-nic enp0s3 --lab-nic enp0s8 --yes 2>&1)"
   assert_contains "$out" "tar -czf $ES_ROOT/var/www/examshield/examshield/pkg/examshield.tar.gz"
   assert_contains "$out" "write $ES_ROOT/var/www/examshield/examshield/join.sh (mode 644)"
-  assert_contains "$out" "wget -nv -O- http://10.10.10.1/examshield/join.sh | sudo bash -s "
+  assert_contains "$out" "wget -nv -O- 10.10.10.1/join | sudo bash -s "
 }
 
 test_join_script_is_rendered_and_checks_input() {
@@ -137,9 +137,37 @@ test_join_script_is_rendered_and_checks_input() {
   assert_contains "$(tar -tzf "$web/pkg/examshield.tar.gz")" "examshield/examshield-install"
   assert_contains "$(cat "$web/join.sh")" 'SERVER="192.168.0.105"'
   assert_not_contains "$(cat "$web/join.sh")" "@SERVER@"
-  assert_eq "wget -nv -O- http://192.168.0.105/examshield/join.sh | sudo bash -s 4829-13" "$(join_command)"
+  assert_eq "wget -nv -O- 192.168.0.105/join | sudo bash -s 4829-13" "$(join_command)"
   out="$(bash "$web/join.sh" 2>&1)" && fail_test "no code must fail"
   assert_contains "$out" "looks like 4829-13"
   out="$(bash "$web/join.sh" '1234-56;id' 2>&1)" && fail_test "bad code must fail"
   assert_contains "$out" "Usage:"
+}
+
+test_apt_install_skips_installed_and_survives_failed_update() {
+  load_installer
+  export MOCK_RC_dpkg=0   # everything already installed
+  apt_install nftables curl
+  assert_not_contains "$(cat "$MOCK_LOG")" "apt-get" "nothing to install = no apt-get at all"
+  export MOCK_RC_dpkg=1 MOCK_RC_apt_get_update=1   # missing + "apt-get update" fails
+  apt_install curl 2>/dev/null
+  assert_contains "$(cat "$MOCK_LOG")" "apt-get install -y -q curl"
+  export MOCK_RC_apt_get_install=1
+  local out
+  out="$(apt_install curl 2>&1)" && fail_test "failed install must stop"
+  assert_contains "$out" "needs internet"
+}
+
+test_server_suggests_lan_mode_without_second_wired_card() {
+  load_installer
+  default_route_nic() { echo wlp2s0; }
+  # Wi-Fi laptop: Wi-Fi + unplugged ethernet + docker bridge -> no lab card
+  printf '%s\n' "1: lo: <LOOPBACK,UP> state UNKNOWN" "2: wlp2s0: <UP> state UP" \
+    "3: enp1s0: <NO-CARRIER,UP> state DOWN" "4: docker0: <UP> state UP" >"$MOCK_OUT/ip"
+  has_lab_nic && fail_test "Wi-Fi laptop has no lab card"
+  # VirtualBox server: second card on the internal network
+  default_route_nic() { echo enp0s3; }
+  printf '%s\n' "1: lo: <LOOPBACK,UP> state UNKNOWN" "2: enp0s3: <UP> state UP" \
+    "3: enp0s8: <UP> state UP" >"$MOCK_OUT/ip"
+  has_lab_nic || fail_test "enp0s8 is a lab card"
 }
