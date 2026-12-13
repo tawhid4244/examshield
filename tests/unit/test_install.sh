@@ -74,6 +74,8 @@ test_server_install_plan_dry_run_central() {
   assert_contains "$out" "ssh-keygen -q -t ed25519"
   assert_contains "$out" "nft -f"
   assert_contains "$out" "systemctl enable --now examshield-allowsync.timer"
+  assert_contains "$out" "systemctl enable --now fcgiwrap.socket"
+  assert_contains "$out" "systemctl enable --now examshield-spoold.service"
   assert_contains "$out" "TEACHER SERVER installed"
   assert_contains "$out" "--role client --server 10.10.10.1 --code"
 }

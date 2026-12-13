@@ -28,6 +28,8 @@ ES_CONF="${ES_CONF:-$ES_ETC/examshield.conf}"
 ES_PCS="${ES_PCS:-$ES_ETC/pcs.list}"
 ES_ALLOWED="${ES_ALLOWED:-$ES_ETC/allowed.list}"
 ES_STATE_FILE="${ES_STATE_FILE:-$ES_ETC/state}"
+# Spool folder for exam answers (submit.cgi puts them in, spoold.sh takes them out).
+ES_SPOOL="${ES_SPOOL:-$ES_ROOT/var/spool/examshield}"
 ES_VERSION="$(tr -d '\r\n' <"$ES_HOME/VERSION" 2>/dev/null || echo 0.0.0)"
 # Path of the agent ON THE LAB PC (used by ssh and by the sudoers rule).
 ES_AGENT_PATH="/usr/local/sbin/examshield-agent"
@@ -135,6 +137,8 @@ config_defaults() {
   AGENT_LOG="$ES_LOG/agent.log"
   VIOLATION_LOG="$ES_LOG/violations.csv"
   DNS_LOG="$ES_LOG/dnsmasq.log"
+  SUBMIT_CSV="$ES_VAR/submissions.csv"
+  SPOOL_RATE=5               # answers saved per second by the despooler (steady output speed)
 }
 
 # load_config: defaults first, then the values from examshield.conf.

@@ -1,0 +1,11 @@
+# The despooler: saves exam answers from the spool folder at a steady speed.
+[Unit]
+Description=ExamShield answer spooler (despooler)
+After=network.target
+
+[Service]
+ExecStart=/usr/local/lib/examshield/server/spoold.sh loop
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

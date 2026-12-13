@@ -89,19 +89,29 @@ manage_pcs() {
   done
 }
 
+# live_alerts : follow the alerts until Ctrl+C, then come back to the menu.
+live_alerts() {
+  clear
+  echo "Live alerts. Press Ctrl+C to go back to the menu."
+  # Ctrl+C stops only "examctl watch"; the menu itself keeps running.
+  trap ':' INT
+  "$EXAMCTL" watch || true
+  trap - INT
+}
+
 main_menu() {
   local choice
   while true; do
     if has_whiptail; then
-      choice="$(whiptail --title "$TITLE" --menu "Choose an action" 18 60 8 \
+      choice="$(whiptail --title "$TITLE" --menu "Choose an action" 20 60 10 \
         1 "Check PCs" 2 "Set allowed websites" 3 "Start exam" 4 "Stop exam" \
-        5 "Status" 6 "Report" 7 "Manage PCs" 8 "Exit" 3>&1 1>&2 2>&3)" || exit 0
+        5 "Status" 6 "Report" 7 "Manage PCs" 8 "Live alerts" 9 "Submissions" 10 "Exit" 3>&1 1>&2 2>&3)" || exit 0
     else
       echo ""
       echo "== $TITLE =="
       PS3="Choose an action: "
       select item in "Check PCs" "Set allowed websites" "Start exam" "Stop exam" \
-                     "Status" "Report" "Manage PCs" "Exit"; do
+                     "Status" "Report" "Manage PCs" "Live alerts" "Submissions" "Exit"; do
         choice="$REPLY"
         [[ -n "$item" ]] && break
       done
@@ -114,6 +124,8 @@ main_menu() {
       5) show_output status ;;
       6) show_output report ;;
       7) manage_pcs ;;
+      8) live_alerts ;;
+      9) show_output submissions ;;
       *) exit 0 ;;
     esac
   done

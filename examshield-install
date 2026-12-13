@@ -105,7 +105,7 @@ fix_permissions() {
   local f
   for f in "$SRC_DIR/examshield-install" "$SRC_DIR/server/examctl" "$SRC_DIR/server/examshield" \
            "$SRC_DIR/client/examshield-agent" "$SRC_DIR"/*/*.sh "$SRC_DIR"/server/dnsmasq/*.sh \
-           "$SRC_DIR"/tools/*.sh "$SRC_DIR"/tests/*.sh "$SRC_DIR"/tests/integration/*.sh; do
+           "$SRC_DIR"/server/submit.cgi "$SRC_DIR"/tools/*.sh "$SRC_DIR"/tests/*.sh "$SRC_DIR"/tests/integration/*.sh; do
     [[ -f "$f" ]] && run_cmd chmod 755 "$f"
   done
   return 0

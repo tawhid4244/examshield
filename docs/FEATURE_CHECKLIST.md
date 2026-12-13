@@ -1,4 +1,4 @@
-# Feature checklist (F01 – F31)
+# Feature checklist (F01 – F33)
 
 Phase 1 = Windows (Git Bash, mocks). Phase 2 = real Ubuntu 24.04 VMs.
 ✅ built + unit-tested · ⚠️ built, needs real Linux to prove · ⏳ not yet run
@@ -36,3 +36,5 @@ Phase 1 = Windows (Git Bash, mocks). Phase 2 = real Ubuntu 24.04 VMs.
 | F29 | Explainability rules (Bash only, headers, comments, --help, set -euo pipefail) | all scripts | check.sh (bash -n, shellcheck) | ✅ | n/a |
 | F30 | Security basics (no secrets, random code, perms, key-only, restricted sudo, input validation) | all | test_lib: validation; test_examctl: start_rejects_bad_input; test_agent: lock_rejects_bad_ips | ✅ | ⏳ |
 | F31 | CPU scheduling of per-PC jobs (SJF/FCFS order, measured burst times) + `examctl sched-report` (FCFS / SJF / RR analysis) – course EP2/EP3 | `common/lib.sh` (`sched_order`, `burst_save`, `parallel_run`), `server/scheduler.sh`, `server/examctl` | test_scheduler (7): textbook 24/3/3 values, RR quantum, slots, SJF dispatch order, burst file, examctl sched-report | ✅ | ⏳ |
+| F32 | Live alerts for the teacher: `examctl watch` / menu "Live alerts" (blocked website the moment a PC tries it, bell, `alerts.log`) | `server/watch.sh`, `server/examctl`, `server/examshield` | test_live: blocked vs allowed, 30 s de-duplication, alerts.log | ✅ | ⏳ |
+| F33 | Answer spooling: exact submit time for many students at once (`submit.cgi` → spool folder → `spoold.sh` at SPOOL_RATE/s → `submissions.csv`), `examctl submissions` | `server/submit.cgi`, `server/spoold.sh`, `server/systemd/examshield-spoold.service`, `server/nginx/examshield.conf`, `server/portal/index.html` | test_live: CGI intake + input checks, despooler order + rate + arrival time; test_install (fcgiwrap, spoold) | ✅ | ⏳ |

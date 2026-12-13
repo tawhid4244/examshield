@@ -126,6 +126,15 @@ setup_web() {
   run_cmd systemctl reload-or-restart nginx
 }
 
+# setup_spool : folders for exam answers. nginx (user www-data) writes into
+# incoming/, the despooler (root) moves them to done/.
+setup_spool() {
+  run_cmd mkdir -p "$ES_SPOOL/incoming" "$ES_SPOOL/done"
+  run_cmd chown www-data:www-data "$ES_SPOOL/incoming"
+  run_cmd chmod 750 "$ES_SPOOL/incoming" "$ES_SPOOL/done"
+  run_cmd systemctl enable --now fcgiwrap.socket
+}
+
 setup_dnsmasq() {
   # The DNS log is written by the dnsmasq user.
   run_cmd touch "$DNS_LOG"
@@ -151,7 +160,7 @@ install_server() {
   # Write our dnsmasq config BEFORE installing dnsmasq, so its first start
   # already avoids the systemd-resolved port-53 conflict.
   dnsmasq_render normal | write_file "$DNSMASQ_CONF" 644
-  apt_install dnsmasq nginx nftables curl whiptail openssh-client
+  apt_install dnsmasq nginx nftables curl whiptail openssh-client fcgiwrap
   copy_program_files
   run_cmd ln -sf "/usr/local/lib/examshield/server/examctl" "$SBIN_DIR/examctl"
   run_cmd ln -sf "/usr/local/lib/examshield/server/examshield" "$SBIN_DIR/examshield"
@@ -160,6 +169,7 @@ install_server() {
   pair_ensure_key
   pair_publish "$PAIR_CODE"
   setup_web
+  setup_spool
   pair_publish_join
   setup_dnsmasq
   fwgw_apply normal
@@ -167,6 +177,7 @@ install_server() {
   install_units "$SRC_DIR"/server/systemd/*
   run_cmd systemctl enable examshield-server.service
   run_cmd systemctl enable --now examshield-allowsync.timer
+  run_cmd systemctl enable --now examshield-spoold.service
   log_to "$SERVER_LOG" "server installed (mode $NET_MODE)"
   cat <<EOF
 
@@ -192,9 +203,9 @@ uninstall_server() {
   # shellcheck source=firewall-gateway.sh
   source "$SRC_DIR/server/firewall-gateway.sh"
   echo "== ExamShield: removing the TEACHER SERVER =="
-  run_cmd systemctl disable --now examshield-allowsync.timer examshield-server.service || true
+  run_cmd systemctl disable --now examshield-allowsync.timer examshield-server.service examshield-spoold.service || true
   run_cmd rm -f "$UNIT_DIR/examshield-allowsync.timer" "$UNIT_DIR/examshield-allowsync.service" \
-    "$UNIT_DIR/examshield-server.service"
+    "$UNIT_DIR/examshield-server.service" "$UNIT_DIR/examshield-spoold.service"
   run_cmd systemctl daemon-reload
   # Firewall + NAT rules
   fwgw_remove

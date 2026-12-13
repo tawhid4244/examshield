@@ -18,6 +18,8 @@ three **Engineering Problems (EP1, EP2, EP3)** of the course outline.
 | Shell scripting: variables, decisions (`if`, `case`), loops, functions | all scripts (Bash only) | any `cmd_*` function in `server/examctl` |
 | **CPU scheduling: FCFS, SJF, Round Robin** | `common/lib.sh` (`sched_order`, `parallel_run`), `server/scheduler.sh` | `examctl sched-report` |
 | Networking: DNS, DHCP, NAT, firewall | `server/dnsmasq/render.sh`, `server/firewall-gateway.sh`, `client/firewall-pc.sh` | the 12 cheating tests |
+| **Spooling (buffer between fast producers and a slow consumer)** | `server/submit.cgi` (puts answers in `/var/spool/examshield/incoming`), `server/spoold.sh` (`spool_batch`) | `examctl submissions` |
+| Pipes, long-running processes, signals | live alerts `server/watch.sh` (`tail -F` log \| `while read`, Ctrl+C = SIGINT) | `examctl watch` |
 
 ## 2. The Engineering Problems
 
@@ -82,6 +84,15 @@ SJF needs the burst time *before* the job runs, which a real OS does not know. W
 estimates it: **from the previous run** (every `check`, `start` and `status` updates the file).
 A dead PC gets a big burst time (its timeout), so next time it goes **last** and cannot delay working PCs.
 Test: `tests/unit/test_scheduler.sh` (textbook example 24/3/3: FCFS 17, SJF 3, RR q=4 → 5.67).
+
+### EP2 (second conflict) – many answers at the same moment
+In a time-sensitive exam 50 students may press "Submit" in the same second. Requirements conflict:
+**every student must get the exact time they pressed Submit** (fairness), but **a small server cannot save
+50 answers at once** (limited speed). Solution = **spooling**: `submit.cgi` only notes the arrival time
+(nanoseconds) and drops the answer as a file into the spool folder (fast); `spoold.sh` saves at most
+`SPOOL_RATE` answers per second, oldest first (FCFS), into `submissions.csv`. The official time is the
+**arrival** time, so waiting in the buffer never changes it (`waited_ms` shows the delay).
+Test: `tests/unit/test_live.sh`.
 
 ## 3. What we did NOT use, and why (honest answer)
 

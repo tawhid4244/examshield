@@ -16,6 +16,8 @@
 #   examctl report [session-id]                 CSV + HTML report
 #   examctl pair-code                           show the pairing code
 #   examctl sched-report [--quantum MS]         FCFS / SJF / Round Robin on measured job times
+#   examctl watch                               LIVE alerts: blocked websites the moment a PC tries them
+#   examctl submissions                         exam answers saved by the spooler (exact submit times)
 # Internal (used by systemd timers): sync-allowips, boot-restore
 #
 # Every per-PC job runs in PARALLEL (MAX_PARALLEL at once, SSH_TIMEOUT seconds),
@@ -658,6 +660,18 @@ cmd_sched_report() {
   echo "an SSH job cannot be paused, so the engine is non-preemptive."
 }
 
+# Exam answers saved by the despooler (server/spoold.sh), oldest first.
+cmd_submissions() {
+  local waiting
+  waiting="$(find "$ES_SPOOL/incoming" -maxdepth 1 -name '*.sub' 2>/dev/null | wc -l)"
+  echo "Answers still waiting in the spool: $waiting"
+  if [[ ! -f "$SUBMIT_CSV" ]]; then
+    echo "No answers saved yet."
+    return 0
+  fi
+  cat "$SUBMIT_CSV"
+}
+
 # Timer (every 10 s): publish the IPs dnsmasq added to the allow set.
 cmd_sync_allowips() {
   local -a ips
@@ -678,7 +692,7 @@ cmd_boot_restore() {
 }
 
 usage() {
-  sed -n '2,25p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  sed -n '2,26p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 main() {
@@ -701,6 +715,8 @@ main() {
     report)        exec "$ES_HOME/report/make_report.sh" "$@" ;;
     pair-code)     cmd_pair_code ;;
     sched-report)  cmd_sched_report "$@" ;;
+    watch)         need_root watch; exec "$ES_HOME/server/watch.sh" ;;
+    submissions)   cmd_submissions ;;
     sync-allowips) cmd_sync_allowips ;;
     boot-restore)  cmd_boot_restore ;;
     version|--version) echo "ExamShield $ES_VERSION" ;;

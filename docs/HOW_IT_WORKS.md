@@ -78,3 +78,12 @@ Each part below says what it does, the key commands, and the **OS / Networks cou
 
 ## 13. Teacher menu – `server/examshield`
 - `whiptail` text menu that only calls `examctl`. Without whiptail: a Bash `select` menu.
+
+## 14. Live alerts – `server/watch.sh` (`examctl watch`)
+- Follows the dnsmasq log live: `tail -n0 -F dnsmasq.log | while read line`. Each new line goes to `watch_line`, which reuses the report's `parse_dns_blocked`. A lookup of a site that is not allowed → `[ALERT] time pc (ip) tried: site`, a bell, and a line in `alerts.log`. Same PC + site: once per 30 s.
+- **Topics:** pipes, a long-running process, signals (Ctrl+C = SIGINT).
+
+## 15. Answer spooling – `server/submit.cgi` + `server/spoold.sh`
+- Producer (fast): the portal form posts to `/examshield/submit` → nginx → fcgiwrap → `submit.cgi`. It takes the arrival time first (`date +%s.%N`), writes the answer to `incoming/<arrival>-<pid>.sub` (temp file + `mv` = atomic) and answers "received, official time ...".
+- Consumer (steady): service `examshield-spoold` runs `spool_batch` every second: oldest `SPOOL_RATE` files (sorted by name = FCFS) → one line in `/var/lib/examshield/submissions.csv` (arrival time, PC, answers, saved time, waited ms) → file moved to `done/`.
+- **Topics:** spooling, producer/consumer buffer, FCFS queue, daemons (systemd service), atomic rename.
