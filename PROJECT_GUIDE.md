@@ -357,15 +357,12 @@ SJF এর জন্য burst time আগে জানতে হয় — আ�
 - **Lab PC:** আরেকটা Ubuntu/Mint পিসি, বা VirtualBox VM (Network = **Bridged Adapter**)।
 - দুইটাই একই Wi-Fi/রাউটারে, ইনস্টলের সময় ইন্টারনেট।
 
-### ধাপ ১ – ইনস্টলার ফাইল তৈরি
-GitHub থেকে নিলে (যেকোনো Linux পিসিতে):
+### ধাপ ১ – ইনস্টলার ফাইল নামাও (শুধু Teacher PC তে)
+তৈরি করা ইনস্টলার রেপোর [`install/`](install/) ফোল্ডারে আছে। Teacher PC তে সরাসরি নামাও (পেনড্রাইভ লাগবে না):
 ```bash
-git clone <এই-রেপোর-লিংক> examshield
-cd examshield
-bash tools/make-release.sh
-ls dist/
+wget https://github.com/tawhid4244/examshield/raw/master/install/examshield-1.0.0.run
 ```
-→ `dist/examshield-1.0.0.run` তৈরি হবে। এই একটা ফাইল পেনড্রাইভে নিলেই হবে (Teacher আর Lab দুই পিসিতেই একই ফাইল)।
+নিজে বানাতে চাইলে: `bash tools/make-release.sh` → `dist/examshield-1.0.0.run`।
 
 > ক্লোন করা ফোল্ডার থেকে সরাসরিও ইনস্টল করা যায়: `.run` এর বদলে `sudo ./examshield-install ...` (একই অপশন)।
 
@@ -406,7 +403,7 @@ sudo bash examshield-1.0.0.run --role server --mode central --wan-nic enp0s3 --l
 sudo /usr/local/lib/examshield/examshield-install --uninstall
 ```
 
-ধাপে ধাপে বাংলা গাইড (প্রতিটা চেক সহ): [`docs/INSTALL_GUIDE_BANGLA.txt`](docs/INSTALL_GUIDE_BANGLA.txt)।
+ধাপে ধাপে ইনস্টল + ১৪টা টেস্ট (ফলাফলের টেবিল সহ): [`install/README.md`](install/README.md)।
 
 ---
 
@@ -554,7 +551,7 @@ sudo tests/integration/scale_test.sh
 | ফাইল | কী আছে |
 |---|---|
 | [`README.md`](README.md) | ছোট পরিচিতি (English) |
-| [`docs/INSTALL_GUIDE_BANGLA.txt`](docs/INSTALL_GUIDE_BANGLA.txt) | ধাপে ধাপে বাংলা ইনস্টল গাইড |
+| [`install/README.md`](install/README.md) | ইনস্টলার ফাইল + ধাপে ধাপে ইনস্টল আর টেস্ট গাইড |
 | [`docs/INSTALL.md`](docs/INSTALL.md) | VirtualBox সেটআপ + দুই মোডে ইনস্টল |
 | [`docs/HOW_IT_WORKS.md`](docs/HOW_IT_WORKS.md) | প্রতিটা মডিউল কী করে আর কোন OS টপিক |
 | [`docs/COURSE_MAPPING.md`](docs/COURSE_MAPPING.md) | কোর্সের টপিক + EP1–EP3 |

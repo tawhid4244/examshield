@@ -19,11 +19,12 @@ mkdir -p dist "$STAGE/$NAME"
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   git ls-files --cached --others --exclude-standard | while read -r f; do
     [[ -f "$f" ]] || continue
+    [[ "$f" == install/*.run ]] && continue   # never pack an old installer into the new one
     mkdir -p "$STAGE/$NAME/$(dirname "$f")"
     cp -p "$f" "$STAGE/$NAME/$f"
   done
 else
-  tar --exclude=./dist --exclude=./tests/tmp --exclude=./.git -cf - . | tar -xf - -C "$STAGE/$NAME"
+  tar --exclude=./dist --exclude=./install --exclude=./tests/tmp --exclude=./.git -cf - . | tar -xf - -C "$STAGE/$NAME"
 fi
 # Executable bits inside the archive.
 for f in examshield-install server/examctl server/examshield client/examshield-agent; do

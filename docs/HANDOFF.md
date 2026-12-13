@@ -5,6 +5,7 @@
 
 ## Done
 - Everything in `docs/FEATURE_CHECKLIST.md` (F01–F31) has code + unit tests (or is interactive / docs).
+- Installer for teammates lives in `install/` (D24): after any change run `bash tools/make-release.sh && cp dist/examshield-*.run install/`.
 - 2026-12-13: one-line lab PC install (`join.sh`, D23); client installs curl before the key download; burst_save never stops a command.
 - F31 (2026-12-06): CPU scheduling of per-PC jobs (SJF default, FCFS) + `examctl sched-report`; course mapping with EP1–EP3 in `docs/COURSE_MAPPING.md`.
 - Release: `dist/examshield-1.0.0.run` (one-file installer), `.tar.gz`, `.zip`, `SHA256SUMS` (rebuild: `bash tools/make-release.sh`).

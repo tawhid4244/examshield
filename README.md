@@ -4,6 +4,8 @@ Lock a whole Linux computer lab into **exam mode** with one command.
 CSE 324 Operating Systems Lab project, Daffodil International University.
 
 > **Team / বাংলা:** full project guide (what it is, every file, every feature, install, use, test) → [PROJECT_GUIDE.md](PROJECT_GUIDE.md)
+>
+> **Install:** the ready installer + step-by-step install and test guide → [install/](install/) (`wget https://github.com/tawhid4244/examshield/raw/master/install/examshield-1.0.0.run`)
 
 During the exam, on every lab PC:
 - only the allowed exam website(s) open; Google, ChatGPT, other DNS servers, direct IPs, VPN and DNS-over-HTTPS are blocked;

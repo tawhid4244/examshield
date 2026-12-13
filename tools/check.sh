@@ -31,6 +31,7 @@ list_scripts() {
   local f
   while read -r f; do
     [[ -f "$f" ]] || continue
+    [[ "$f" == *.run ]] && continue   # built installer: a script header + data, checked by its own test
     if head -1 "$f" | grep -q '^#!/usr/bin/env bash'; then echo "$f"; fi
   done < <(list_files)
 }
